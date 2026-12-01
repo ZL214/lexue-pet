@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# 开发日志
+*.log
+
+# 课程参考项目（不随仓库分发）
+hm-insurance/
+
+# 环境变量与本地数据
+.env
+server/var/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

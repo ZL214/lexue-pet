@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>乐学萌宠 · 交互原型</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="cover">
+
+<div class="cover-inner">
+  <header class="cover-top">
+    <span class="seal"><span>乐</span><span>学</span></span>
+    <div class="cover-brand">
+      乐学萌宠
+      <small>LEARN · PET · PROTOTYPE</small>
+    </div>
+    <div class="cover-meta">
+      <span class="sticker-note">依据需求文档 v1.0</span>
+      <span class="sticker-note">纯前端交互演示</span>
+    </div>
+  </header>
+
+  <section class="cover-hero">
+    <div>
+      <div class="cover-eyebrow">交互原型 · 三端可点</div>
+      <h1 class="cover-title">学一点，<br><span class="mark">长一点。</span></h1>
+      <p class="cover-sub">
+        学生拍一道题，团团先确认再一步步讲；完成任务攒积分，喂大自己的宠物。
+        家长看到真实的学习情况，管理员维护题库与规则。下面三个入口，对应需求文档里的三类用户。
+      </p>
+      <div class="cover-facts">
+        <div class="cover-fact"><b>3</b><span>个角色端</span></div>
+        <div class="cover-fact"><b>2</b><span>条核心闭环</span></div>
+        <div class="cover-fact"><b>1</b><span>只叫团团的宠物</span></div>
+      </div>
+    </div>
+    <div class="cover-art" aria-hidden="true">
+      <div class="ca-label">PROTOTYPE NO.01 · 二年级 · 数学</div>
+      <div class="ca-title">团团 · 今天也很想学习</div>
+      <svg class="pet-svg" viewBox="0 0 240 240">
+        <defs>
+          <linearGradient id="cFur" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FFD9A8"/>
+            <stop offset="1" stop-color="#F2A758"/>
+          </linearGradient>
+          <linearGradient id="cEar" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#F7B66F"/>
+            <stop offset="1" stop-color="#E8933F"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="120" cy="214" rx="64" ry="11" fill="#E3D9C4" opacity=".6"/>
+        <path d="M176 172c22-6 28-20 18-34" fill="none" stroke="#F2A758" stroke-width="13" stroke-linecap="round"/>
+        <path d="M76 78 60 38l40 16Z" fill="url(#cEar)" stroke="#DE8B37" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M164 78l16-40-40 16Z" fill="url(#cEar)" stroke="#DE8B37" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M74 68 65 45l22 9Z" fill="#FFC9A0"/>
+        <path d="M166 68l9-23-22 9Z" fill="#FFC9A0"/>
+        <ellipse cx="120" cy="118" rx="62" ry="56" fill="url(#cFur)" stroke="#DE8B37" stroke-width="2.5"/>
+        <ellipse cx="120" cy="136" rx="27" ry="19" fill="#FFEBCF"/>
+        <g class="eye"><ellipse cx="97" cy="110" rx="7.5" ry="9.5" fill="#2B2A25"/><circle cx="99.5" cy="106" r="2.4" fill="#FFFDF6"/></g>
+        <g class="eye"><ellipse cx="143" cy="110" rx="7.5" ry="9.5" fill="#2B2A25"/><circle cx="145.5" cy="106" r="2.4" fill="#FFFDF6"/></g>
+        <ellipse cx="73" cy="130" rx="11" ry="6" fill="#F08D82" opacity=".5"/>
+        <ellipse cx="167" cy="130" rx="11" ry="6" fill="#F08D82" opacity=".5"/>
+        <path d="M116 132h8l-4 5Z" fill="#B4503A"/>
+        <path d="M120 137v4M120 141c-3 4-7 4-9 1M120 141c3 4 7 4 9 1" fill="none" stroke="#B4503A" stroke-width="2" stroke-linecap="round"/>
+        <path d="M84 146l-14 3M85 153l-12 7M156 146l14 3M155 153l12 7" fill="none" stroke="#DE8B37" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+        <path d="M72 152c14 14 82 14 96 0l6 12c-18 16-90 16-108 0Z" fill="#1E9C7B" stroke="#157A5F" stroke-width="2"/>
+        <path d="M156 162l10 26-14 2-6-24Z" fill="#1E9C7B" stroke="#157A5F" stroke-width="2"/>
+      </svg>
+      <div class="ca-note">红笔已批：今天也要来</div>
+    </div>
+  </section>
+
+  <section class="entry-grid">
+    <a class="entry-card student" href="student.html">
+      <span class="ec-no">A</span>
+      <span class="ec-tag">小程序 · 学生视角</span>
+      <span class="ec-title">学生端</span>
+      <span class="ec-desc">看任务、做练习、拍一道题问团团；听分步讲解，复习错题，喂宠物长大。</span>
+      <span class="ec-mini"><span>今日任务 · 拍照辅导 · 错题 · 萌宠</span><span class="ec-go">打开 →</span></span>
+    </a>
+    <a class="entry-card parent" href="parent.html">
+      <span class="ec-no">B</span>
+      <span class="ec-tag">小程序 · 家长模式</span>
+      <span class="ec-title">家长端</span>
+      <span class="ec-desc">首次同意与隐私说明，PIN 进入；配置每日任务，查看首答与最终正确率、错题和辅导摘要。</span>
+      <span class="ec-mini"><span>P1 同意 · PIN 1234 · 反馈回显</span><span class="ec-go">打开</span></span>
+    </a>
+    <a class="entry-card admin" href="admin.html">
+      <span class="ec-no">C</span>
+      <span class="ec-tag">Web · 管理后台</span>
+      <span class="ec-title">管理后台</span>
+      <span class="ec-desc">题库录入与审核上下架，维护学习资料、宠物成长、积分与每日上限，处理家长反馈并回显。</span>
+      <span class="ec-mini"><span>题库 · 规则配置 · 反馈 · 日志</span><span class="ec-go">打开</span></span>
+    </a>
+  </section>
+
+  <section class="cover-foot">
+    <div>
+      建议顺序：学生端完成练习与一次拍照辅导 → 家长端看统计并提交反馈 → 管理后台处理 → 回家长端看回复。
+      演示 PIN <b style="color:var(--ink-2)">1234</b>。
+    </div>
+    <div class="foot-actions">
+      <span class="small" id="demoStat">正在读取本机演示数据…</span>
+      <button class="link-btn" id="resetAll" style="margin-left:10px">重置演示数据</button>
+    </div>
+  </section>
+  <p class="small muted" style="margin-top:10px">
+    这是纯前端交互原型，没有服务端；数据存放在本机浏览器，用于演示流程与规则，不代表真实业务数据。
+    如果直接双击打开时数据无法保存，可在 prototype 目录执行 <span class="mono">python -m http.server 8080</span> 后访问 <span class="mono">http://localhost:8080</span>。
+  </p>
+</div>
+
+<div id="toast"></div>
+<div id="modal-root"></div>
+
+<script src="assets/common.js"></script>
+<script>
+  (function () {
+    var S = LX.state;
+    var pending = S.feedback.filter(function (f) { return f.status === '待处理'; }).length;
+    document.getElementById('demoStat').textContent = '本机数据：积分 ' + S.points + ' · 待处理反馈 ' + pending + ' 条';
+    document.getElementById('resetAll').addEventListener('click', function () {
+      LX.modal(
+        '<h3>重置演示数据？</h3>' +
+        '<p class="modal-text">三个端的演示数据都会恢复到初始状态：积分、任务、错题、宠物、反馈。</p>' +
+        '<div class="modal-actions"><button class="btn btn-ghost" data-close>取消</button><button class="btn btn-red" id="resetOk">确定重置</button></div>'
+      );
+      document.getElementById('resetOk').addEventListener('click', function () { LX.reset(); });
+    });
+  })();
+</script>
+</body>
+</html>

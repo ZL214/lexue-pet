@@ -1,0 +1,219 @@
+:root {
+  --admin-bg: #f4efe3;
+  --admin-paper: #fffdf6;
+  --admin-ink: #233037;
+  --admin-muted: #8b8375;
+  --admin-line: #e6dcc8;
+  --admin-mint: #1e9c7b;
+  --admin-red: #d5452f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--admin-bg);
+  color: var(--admin-ink);
+}
+
+.admin-layout {
+  min-height: 100vh;
+}
+
+.admin-sider {
+  background: #1f3a34 !important;
+  position: relative;
+}
+
+.brand {
+  padding: 24px 22px 18px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.brand-title {
+  font-family: "KaiTi", "STKaiti", serif;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.brand-sub {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.58);
+  letter-spacing: 0.12em;
+}
+
+.admin-menu {
+  background: transparent !important;
+  border-inline-end: none !important;
+}
+
+.admin-sider-foot {
+  position: absolute;
+  bottom: 18px;
+  left: 22px;
+  right: 22px;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.admin-header {
+  background: rgba(255, 253, 246, 0.9) !important;
+  border-bottom: 1px solid var(--admin-line);
+  padding: 0 26px !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  backdrop-filter: blur(8px);
+}
+
+.header-title {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.header-sub {
+  margin-left: 12px;
+  font-size: 12px;
+  color: var(--admin-muted);
+}
+
+.admin-content {
+  padding: 22px 26px 40px;
+}
+
+.page-card {
+  background: var(--admin-paper);
+  border: 1px solid var(--admin-line);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 12px 26px rgba(52, 45, 30, 0.06);
+}
+
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.page-title {
+  font-family: "KaiTi", "STKaiti", serif;
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.page-desc {
+  color: var(--admin-muted);
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.table-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.json-cell {
+  max-width: 320px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: 12px;
+  color: #5d6b66;
+}
+
+.muted {
+  color: var(--admin-muted);
+}
+
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 12% 20%, rgba(30, 156, 123, 0.16), transparent 34%),
+    radial-gradient(circle at 88% 78%, rgba(213, 69, 47, 0.1), transparent 30%),
+    var(--admin-bg);
+}
+
+.login-card {
+  width: 420px;
+  max-width: 100%;
+  background: var(--admin-paper);
+  border: 1px solid var(--admin-line);
+  border-radius: 22px;
+  padding: 34px 32px;
+  box-shadow: 0 26px 60px rgba(52, 45, 30, 0.14);
+}
+
+.login-kicker {
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: var(--admin-mint);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.login-title {
+  font-family: "KaiTi", "STKaiti", serif;
+  font-size: 32px;
+  margin: 8px 0 4px;
+}
+
+.login-sub {
+  color: var(--admin-muted);
+  font-size: 13px;
+  margin-bottom: 24px;
+}
+
+.login-foot {
+  margin-top: 18px;
+  font-size: 12px;
+  color: var(--admin-muted);
+  text-align: center;
+}
+
+.turn-row {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--admin-line);
+}
+
+.turn-row:last-child {
+  border-bottom: none;
+}
+
+.turn-speaker {
+  flex: none;
+  width: 54px;
+  font-weight: 700;
+}
+
+.turn-speaker.tutor {
+  color: var(--admin-mint);
+}
