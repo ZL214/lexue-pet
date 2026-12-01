@@ -30,8 +30,6 @@ server/
   scripts/          种子数据、题库导入、索引构建等脚本
   tests/            pytest 与验收脚本
 data/               内容资产：题库 CSV/JSON、学习资料
-docs/               需求、设计（01~05）、测试流程、开发进度
-prototype/          页面原型
 scripts/sql/        MySQL 建表 SQL
 ```
 
@@ -92,16 +90,9 @@ uv run python tests/acceptance_api_ownership.py
 uv run python tests/audit_consistency_readonly.py
 ```
 
-手工测试步骤见 `docs/测试流程.md`。
+## 设计文档
 
-## 文档索引
-
-- 需求文档：`docs/需求文档.md`
-- 设计文档：`docs/design/01.功能模块梳理.md` ~ `05.设计方案评审结果.md`
-- 数据库设计：`docs/design/03.数据库设计.md`，建表 SQL：`scripts/sql/schema.sql`
-- API 设计：`docs/design/04.API接口设计.md`
-- 测试流程：`docs/测试流程.md`
-- 开发进度：`docs/开发进度与后续步骤.md`
+完整的 需求 / 设计 / 数据库 / API / 测试文档在本地维护，未随仓库发布；建表 SQL 见 `scripts/sql/schema.sql`，数据资产说明见 `data/README.md`。
 
 ## 说明
 

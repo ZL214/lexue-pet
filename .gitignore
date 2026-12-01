@@ -11,6 +11,12 @@ __pycache__/
 # 课程参考项目（不随仓库分发）
 hm-insurance/
 
+# 本地保留、不入库的资料
+docs/
+prototype/
+rules/
+CLAUDE.md
+
 # 环境变量与本地数据
 .env
 .env.*
