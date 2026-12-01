@@ -13,6 +13,8 @@ hm-insurance/
 
 # 环境变量与本地数据
 .env
+.env.*
+!.env.example
 server/var/
 
 # Node
