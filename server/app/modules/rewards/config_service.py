@@ -1,3 +1,4 @@
+import json
 import time
 from typing import Any
 
@@ -7,6 +8,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .models import RuleConfig
 
 _CACHE_TTL_SECONDS = 60
+
+
+def _normalize(raw: Any) -> Any:
+    """数据库里文本型配置可能带 JSON 引号（如 "session"），读取时统一还原。"""
+    if not isinstance(raw, str):
+        return raw
+    value = raw.strip()
+    if len(value) >= 2 and value[0] == '"' and value[-1] == '"':
+        try:
+            return json.loads(value)
+        except json.JSONDecodeError:
+            return value
+    return value
 
 
 class RuleConfigService:
@@ -24,7 +38,7 @@ class RuleConfigService:
             return self._cache
 
         result = await self.session.scalars(select(RuleConfig))
-        values = {row.config_key: row.config_value for row in result.all()}
+        values = {row.config_key: _normalize(row.config_value) for row in result.all()}
         type(self)._cache = values
         type(self)._loaded_at = now
         return values

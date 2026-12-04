@@ -1,4 +1,4 @@
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .models import DailyTask, TaskItem, TaskTemplate, TaskTemplateKnowledgePoint
@@ -56,6 +56,26 @@ class DailyTaskRepository:
     async def get_by_id(self, task_id: int) -> DailyTask | None:
         return await self.session.scalar(select(DailyTask).where(DailyTask.id == task_id))
 
+    async def list_stale_ids(self, child_id: int, today) -> list[int]:
+        result = await self.session.scalars(
+            select(DailyTask.id).where(
+                DailyTask.child_id == child_id,
+                DailyTask.task_date < today,
+                DailyTask.status.in_(("not_started", "in_progress")),
+            )
+        )
+        return list(result.all())
+
+    async def mark_expired(self, task_ids: list[int]) -> int:
+        if not task_ids:
+            return 0
+        result = await self.session.execute(
+            update(DailyTask)
+            .where(DailyTask.id.in_(task_ids))
+            .values(status="expired")
+        )
+        return int(result.rowcount or 0)
+
     async def count_completed(self, child_id: int) -> int:
         count = await self.session.scalar(
             select(func.count())
@@ -102,6 +122,15 @@ class TaskItemRepository:
             .join(DailyTask, DailyTask.id == TaskItem.daily_task_id)
             .where(
                 DailyTask.child_id == child_id,
+                TaskItem.question_id == question_id,
+                TaskItem.status == "pending",
+            )
+        )
+        return list(result.all())
+
+    async def list_pending_by_question(self, question_id: int) -> list[TaskItem]:
+        result = await self.session.scalars(
+            select(TaskItem).where(
                 TaskItem.question_id == question_id,
                 TaskItem.status == "pending",
             )

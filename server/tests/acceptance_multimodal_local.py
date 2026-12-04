@@ -80,17 +80,30 @@ def do_recognition() -> bool:
     uncertain = data.get("uncertain_fields")
     stem_ok = check_stem(stem)
     uncertain_ok = isinstance(uncertain, list)
+    # 独立 OCR 文本通道与结构化 VLM 的交叉校验结果（新增字段）
+    cross = data.get("ocr_cross_check")
+    cross_ok = cross in {"matched", "mismatch", "unavailable"}
+    cross_detail_ok = True
+    if cross == "mismatch":
+        cross_detail_ok = (
+            isinstance(data.get("ocr_numbers"), list)
+            and "ocr_mismatch" in (uncertain or [])
+        )
     print(f"耗时={elapsed:.2f}s")
     print(f"stem={stem!r}")
     print(f"numbers={numbers!r} handwriting_answer={data.get('handwriting_answer')!r}")
     print(f"uncertain_fields={uncertain!r} (type={type(uncertain).__name__})")
+    print(f"ocr_cross_check={cross!r} (type={type(cross).__name__})")
+    if cross == "mismatch":
+        print(f"ocr_numbers={data.get('ocr_numbers')!r}")
     print(f"包含36/27等价文本: {stem_ok}; uncertain_fields是数组: {uncertain_ok}")
-    ok = stem_ok and uncertain_ok
+    ok = stem_ok and uncertain_ok and cross_ok and cross_detail_ok
     print("PASS" if ok else "FAIL")
     results["recognition"] = {
         "ok": ok, "elapsed": round(elapsed, 2), "stem": stem,
         "numbers": numbers, "uncertain_fields": uncertain,
         "has_36_27": stem_ok, "uncertain_is_list": uncertain_ok,
+        "ocr_cross_check": cross, "ocr_cross_check_ok": cross_ok,
     }
     return ok
 

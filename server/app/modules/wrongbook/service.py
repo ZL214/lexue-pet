@@ -97,6 +97,29 @@ class WrongbookService:
         )
         latest_answer = answers[-1] if answers else None
 
+        knowledge_point_name = await self.content.get_knowledge_point_name(
+            question["knowledge_point_id"]
+        )
+
+        # 图文错题本：关联最近一次辅导会话的题目原图与确认文本（无则为 null）
+        tutoring_session = await self.repository.latest_tutoring_session(
+            child_id, wrong.question_id
+        )
+        tutoring = None
+        if tutoring_session is not None:
+            tutoring = {
+                "session_id": str(tutoring_session.id),
+                "image_url": (
+                    f"/api/v1/children/{child_id}/tutoring/sessions/"
+                    f"{tutoring_session.id}/image"
+                    if tutoring_session.original_image_path
+                    else None
+                ),
+                "recognized_text": tutoring_session.recognized_text,
+                "confirmed_text": tutoring_session.confirmed_text,
+                "started_at": tutoring_session.started_at,
+            }
+
         detail = {
             "id": str(wrong.id),
             "question": {
@@ -105,7 +128,11 @@ class WrongbookService:
                 "stem": question["stem"],
                 "options": question["options"],
             },
-            "knowledge_point": {"id": str(question["knowledge_point_id"])},
+            "knowledge_point": {
+                "id": str(question["knowledge_point_id"]),
+                "name": knowledge_point_name,
+            },
+            "tutoring": tutoring,
             "first_answer": first_answer,
             "latest_answer": latest_answer,
             "correct_answer": question["standard_answer"],

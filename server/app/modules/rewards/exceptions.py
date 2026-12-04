@@ -23,3 +23,9 @@ class InsufficientPoints(ApplicationError):
     status_code = 409
     code = "INSUFFICIENT_POINTS"
     message = "积分不足"
+
+
+class InvalidRuleConfig(ApplicationError):
+    status_code = 422
+    code = "INVALID_RULE_CONFIG"
+    message = "规则配置值不合法"

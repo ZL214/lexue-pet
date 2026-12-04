@@ -29,3 +29,9 @@ class MultipleQuestionsDetected(ApplicationError):
     status_code = 422
     code = "MULTIPLE_QUESTIONS_DETECTED"
     message = "照片中检测到多道题，请只拍一道题后重试"
+
+
+class AudioTooLong(ApplicationError):
+    status_code = 422
+    code = "AUDIO_TOO_LONG"
+    message = "录音时长超过上限，请缩短后重试"

@@ -2,6 +2,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.utils import shanghai_today
 from app.modules.accounts.service import AccountService
+from app.modules.plan.exceptions import TaskExpired
 from app.modules.plan.service import PlanService
 
 from .config_service import RuleConfigService
@@ -109,6 +110,8 @@ class RewardsService:
     ) -> dict:
         await self.accounts.ensure_child(account_id, child_id)
         state = await self.plan.get_task_state_for_child(child_id, task_id)
+        if state.get("task_date") != shanghai_today():
+            raise TaskExpired("任务已过期，奖励不补发")
         if state["status"] != "completed":
             raise RewardNotClaimable("任务尚未完成")
 

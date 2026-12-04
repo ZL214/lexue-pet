@@ -1,4 +1,5 @@
 import random
+from datetime import timedelta
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,16 +31,28 @@ class PlanService:
     # ---------- 任务模板 ----------
     async def get_template(self, parent_id: int, child_id: int) -> dict:
         await self.accounts.ensure_child(parent_id, child_id)
+        await self.apply_pending_template(child_id)
         template = await self.templates.get_by_child(child_id)
         if template is None:
             raise TaskTemplateRequired()
         knowledge_point_ids = await self.templates.list_knowledge_point_ids(template.id)
-        return {
+        result = {
             "practice_count": template.practice_count,
             "review_count": template.review_count,
             "knowledge_point_ids": [str(kp_id) for kp_id in knowledge_point_ids],
             "updated_at": template.updated_at,
+            "pending": None,
         }
+        if template.pending_effective_date is not None:
+            result["pending"] = {
+                "practice_count": template.pending_practice_count,
+                "review_count": template.pending_review_count,
+                "knowledge_point_ids": [
+                    str(kp_id) for kp_id in (template.pending_knowledge_point_ids or [])
+                ],
+                "effective_date": template.pending_effective_date,
+            }
+        return result
 
     async def put_template(
         self,
@@ -61,17 +74,49 @@ class PlanService:
             )
             self.templates.add(template)
             await self.session.flush()
-        else:
-            template.practice_count = practice_count
-            template.review_count = review_count
+            await self.templates.replace_knowledge_points(
+                template.id, knowledge_point_ids
+            )
+            await self.session.commit()
+            return await self.get_template(parent_id, child_id)
 
-        await self.templates.replace_knowledge_points(template.id, knowledge_point_ids)
+        # 已有模板：本次修改次日生效，当天任务仍沿用原模板
+        template.pending_practice_count = practice_count
+        template.pending_review_count = review_count
+        template.pending_knowledge_point_ids = list(knowledge_point_ids)
+        template.pending_effective_date = shanghai_today() + timedelta(days=1)
+        template.pending_updated_at = utcnow()
         await self.session.commit()
         return await self.get_template(parent_id, child_id)
+
+    async def apply_pending_template(self, child_id: int) -> None:
+        """把已到生效日的待生效模板提升为当前模板。"""
+        template = await self.templates.get_by_child(child_id)
+        if template is None or template.pending_effective_date is None:
+            return
+        if template.pending_effective_date > shanghai_today():
+            return
+        if template.pending_practice_count is not None:
+            template.practice_count = template.pending_practice_count
+        if template.pending_review_count is not None:
+            template.review_count = template.pending_review_count
+        if template.pending_knowledge_point_ids:
+            await self.templates.replace_knowledge_points(
+                template.id,
+                [int(item) for item in template.pending_knowledge_point_ids],
+            )
+        template.pending_practice_count = None
+        template.pending_review_count = None
+        template.pending_knowledge_point_ids = None
+        template.pending_effective_date = None
+        template.pending_updated_at = None
+        await self.session.commit()
 
     # ---------- 今日任务 ----------
     async def open_today(self, parent_id: int, child_id: int) -> tuple[dict, bool]:
         await self.accounts.ensure_child(parent_id, child_id)
+        await self.expire_stale_tasks(child_id)
+        await self.apply_pending_template(child_id)
         today = shanghai_today()
         existing = await self.tasks.get_by_child_date(child_id, today)
         if existing is not None:
@@ -94,13 +139,40 @@ class PlanService:
 
     async def get_today(self, parent_id: int, child_id: int) -> dict:
         await self.accounts.ensure_child(parent_id, child_id)
+        await self.expire_stale_tasks(child_id)
         task = await self.tasks.get_by_child_date(child_id, shanghai_today())
         if task is None:
             raise TaskNotGenerated()
         return await self.task_detail(task)
 
+    async def expire_stale_tasks(self, child_id: int) -> list[int]:
+        """把孩子此前日期未完成的任务标记为已清零（expired），返回受影响的任务 ID。
+
+        BR-04：未完成任务次日清零、不补发奖励。采用懒更新，在打开/查看今日任务时触发。
+        """
+        stale_ids = await self.tasks.list_stale_ids(child_id, shanghai_today())
+        if not stale_ids:
+            return []
+        await self.tasks.mark_expired(stale_ids)
+        await self.session.commit()
+        return stale_ids
+
+    async def expire_task_if_stale(self, task_id: int) -> bool:
+        """单个任务是否已跨天：跨天则标记 expired 并返回 True。"""
+        task = await self.tasks.get_by_id(task_id)
+        if task is None:
+            return False
+        if task.task_date >= shanghai_today():
+            return False
+        if task.status not in ("not_started", "in_progress"):
+            return False
+        await self.tasks.mark_expired([task.id])
+        await self.session.commit()
+        return True
+
     async def rebuild_today(self, parent_id: int, child_id: int) -> dict:
         await self.accounts.ensure_child(parent_id, child_id)
+        await self.apply_pending_template(child_id)
         task = await self.tasks.get_by_child_date(child_id, shanghai_today())
         if task is None:
             raise TaskNotGenerated()
@@ -152,9 +224,12 @@ class PlanService:
         candidate_ids = await self.content.get_active_question_ids(
             knowledge_point_ids, child_id
         )
-        practice_ids = random.sample(
-            candidate_ids, min(template.practice_count, len(candidate_ids))
-        )
+        # TSK-08 / BR-03：题量不足时报错，不静默缩量（复习题不足允许减少）
+        if len(candidate_ids) < template.practice_count:
+            raise QuestionPoolInsufficient(
+                f"当前范围内可用题目 {len(candidate_ids)} 道，少于计划的 {template.practice_count} 道"
+            )
+        practice_ids = random.sample(candidate_ids, template.practice_count)
 
         from app.modules.wrongbook.service import WrongbookService
 
@@ -396,9 +471,22 @@ class PlanService:
             await self.recompute_task(task_id)
         return task_ids
 
+    async def skip_question_items_for_all(self, question_id: int) -> list[int]:
+        """题目下架后，把所有孩子尚未作答的该题任务项跳过并重算任务。"""
+        items = await self.items.list_pending_by_question(question_id)
+        task_ids = sorted({item.daily_task_id for item in items})
+        for item in items:
+            item.status = "skipped"
+        await self.session.flush()
+        for task_id in task_ids:
+            await self.recompute_task(task_id)
+        return task_ids
+
     async def recompute_task(self, task_id: int) -> None:
         task = await self.tasks.get_by_id(task_id)
         if task is None:
+            return
+        if task.status == "expired":
             return
         items = await self.items.list_by_task(task_id)
         total_count = len(items)

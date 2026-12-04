@@ -47,3 +47,9 @@ class ConflictError(ApplicationError):
     status_code = 409
     code = "CONFLICT"
     message = "操作与当前状态冲突"
+
+
+class SensitiveContent(ApplicationError):
+    status_code = 422
+    code = "SENSITIVE_CONTENT"
+    message = "内容包含不当用语，请修改后再提交"

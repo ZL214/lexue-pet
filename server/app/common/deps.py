@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.exceptions import ForbiddenError, UnauthenticatedError
@@ -18,6 +18,7 @@ class Principal:
 
 
 async def get_principal(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
 ) -> Principal:
     if credentials is None:
@@ -30,7 +31,10 @@ async def get_principal(
     except (KeyError, TypeError, ValueError) as exc:
         raise UnauthenticatedError() from exc
 
-    return Principal(account_id=account_id, mode=mode)
+    principal = Principal(account_id=account_id, mode=mode)
+    # 供异常处理器写入越权审计时识别操作者
+    request.state.principal = principal
+    return principal
 
 
 async def require_student(principal: Principal = Depends(get_principal)) -> Principal:

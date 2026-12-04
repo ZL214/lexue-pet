@@ -9,6 +9,7 @@ from app.infra.database import get_session
 
 from .admin_schemas import (
     AdminQuestionCreate,
+    AdminQuestionDraftRequest,
     AdminQuestionTransition,
     AdminQuestionUpdate,
 )
@@ -25,6 +26,18 @@ def get_service(session: SessionDep) -> AdminQuestionService:
 
 
 ServiceDep = Annotated[AdminQuestionService, Depends(get_service)]
+
+
+@router.post(
+    "/admin/questions/draft",
+    summary="AI 生成题目草稿（审核后入库）",
+)
+async def draft_question(
+    payload: AdminQuestionDraftRequest,
+    principal: AdminDep,
+    service: ServiceDep,
+):
+    return success(await service.draft(principal.account_id, payload))
 
 
 @router.get("/admin/questions", summary="管理端题目列表")

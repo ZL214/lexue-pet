@@ -35,6 +35,19 @@ class TutoringRepository:
         )
         return int(count or 0)
 
+    async def has_tutor_reply_after(self, session_id: int, turn_no: int) -> bool:
+        """该学生轮次之后是否已生成讲解（生成后不允许再改转写）。"""
+        exists = await self.session.scalar(
+            select(TutoringTurn.id)
+            .where(
+                TutoringTurn.session_id == session_id,
+                TutoringTurn.speaker == "tutor",
+                TutoringTurn.turn_no > turn_no,
+            )
+            .limit(1)
+        )
+        return exists is not None
+
     async def list_turns(self, session_id: int) -> list[TutoringTurn]:
         result = await self.session.scalars(
             select(TutoringTurn)
@@ -75,14 +88,15 @@ class TutoringRepository:
         return turns
 
     async def count_today_used(self, child_id: int, start_utc: datetime, end_utc: datetime) -> int:
+        # 配额按「讲解实际发生日」计数（TutoringTurn.created_at），跨零点会话不会错算到前一天
         count = await self.session.scalar(
             select(func.count(distinct(TutoringSession.id)))
             .select_from(TutoringSession)
             .join(TutoringTurn, TutoringTurn.session_id == TutoringSession.id)
             .where(
                 TutoringSession.child_id == child_id,
-                TutoringSession.started_at >= start_utc,
-                TutoringSession.started_at < end_utc,
+                TutoringTurn.created_at >= start_utc,
+                TutoringTurn.created_at < end_utc,
                 TutoringTurn.speaker == "tutor",
             )
         )

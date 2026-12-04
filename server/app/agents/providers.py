@@ -15,6 +15,7 @@ from langchain_openai import ChatOpenAI
 from app.core.config import settings
 from app.core.logging import get_logger
 from . import AIUnavailable
+from .ocr import extract_text_ocr, normalize_numbers
 
 logger = get_logger(__name__)
 
@@ -199,9 +200,51 @@ def _recognize_with_dashscope(image_path: Path) -> dict:
     )
 
 
+def _cross_check_with_ocr(image_path: Path, recognition: dict) -> dict:
+    """双通道交叉校验：结构化 VLM 与独立 OCR 的数字集合比对。
+
+    为什么：结构化识别一次产出 JSON，数字错读会被结构掩盖；OCR 通道只抄写
+    文字，两条通道数字一致时结果更可信。OCR 是辅助校验，任何失败都降级为
+    ocr_cross_check=unavailable，绝不打断主识别链路。只新增字段，不改原有字段。
+    """
+
+    try:
+        ocr = extract_text_ocr(image_path)
+    except AIUnavailable as exc:
+        logger.info("OCR 交叉校验不可用", reason=exc.message)
+        return {"ocr_cross_check": "unavailable"}
+    except Exception as exc:  # 兜底：OCR 通道任何异常都不影响主结果
+        logger.warning(f"OCR 交叉校验异常降级：{exc}")
+        return {"ocr_cross_check": "unavailable"}
+
+    vlm_numbers = normalize_numbers(recognition.get("numbers") or [])
+    ocr_numbers = normalize_numbers(ocr.get("numbers") or [])
+    if set(vlm_numbers) == set(ocr_numbers):
+        logger.info(
+            "OCR 交叉校验通过", vlm_numbers=vlm_numbers, ocr_numbers=ocr_numbers
+        )
+        return {"ocr_cross_check": "matched"}
+
+    uncertain = [str(item) for item in (recognition.get("uncertain_fields") or [])]
+    if "ocr_mismatch" not in uncertain:
+        uncertain.append("ocr_mismatch")
+    logger.info(
+        "OCR 交叉校验不一致",
+        vlm_numbers=vlm_numbers,
+        ocr_numbers=ocr_numbers,
+    )
+    return {
+        "ocr_cross_check": "mismatch",
+        "ocr_numbers": ocr_numbers,
+        "uncertain_fields": uncertain,
+    }
+
+
 def recognize_math_image(image_path: Path) -> dict:
     if vlm_provider() == "ollama":
-        return _recognize_with_ollama(image_path)
+        recognition = _recognize_with_ollama(image_path)
+        recognition.update(_cross_check_with_ocr(image_path, recognition))
+        return recognition
     if vlm_provider() == "dashscope":
         return _recognize_with_dashscope(image_path)
     raise AIUnavailable(f"不支持的 VLM_PROVIDER：{vlm_provider()}")

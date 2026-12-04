@@ -246,6 +246,88 @@ async function save() {
   }
 }
 
+interface AiDraftPreview {
+  stem: string
+  options: Record<string, string> | null
+  question_type: string
+  difficulty: number
+  standard_answer: string
+  explanation: string
+}
+
+// AI 出题：只生成草稿，管理员审核后再保存；保存时 publish=false 落为「草稿」状态
+const aiDraft = reactive({
+  open: false,
+  loading: false,
+  saving: false,
+  knowledge_point_id: undefined as string | undefined,
+  question_type: 'oral',
+  difficulty: 2,
+  draft: null as AiDraftPreview | null,
+})
+
+function openAiDraft() {
+  aiDraft.open = true
+  aiDraft.draft = null
+  aiDraft.knowledge_point_id =
+    aiDraft.knowledge_point_id || form.knowledge_point_id || activeKnowledgePoints.value[0]?.id
+  aiDraft.question_type = 'oral'
+  aiDraft.difficulty = 2
+}
+
+async function generateAiDraft() {
+  if (!aiDraft.knowledge_point_id) {
+    message.warning('请选择知识点')
+    return
+  }
+  aiDraft.loading = true
+  try {
+    aiDraft.draft = await request<AiDraftPreview>('/admin/questions/draft', {
+      method: 'POST',
+      body: {
+        knowledge_point_id: Number(aiDraft.knowledge_point_id),
+        question_type: aiDraft.question_type,
+        difficulty: aiDraft.difficulty,
+      },
+    })
+    message.success('已生成草稿，请审核')
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : '生成失败（模型可能不可用）')
+  } finally {
+    aiDraft.loading = false
+  }
+}
+
+async function saveAiDraft() {
+  const draft = aiDraft.draft
+  if (!draft || !aiDraft.knowledge_point_id) {
+    return
+  }
+  aiDraft.saving = true
+  try {
+    await request('/admin/questions', {
+      method: 'POST',
+      body: {
+        knowledge_point_id: Number(aiDraft.knowledge_point_id),
+        question_type: draft.question_type,
+        difficulty: draft.difficulty,
+        stem: draft.stem,
+        options: draft.options || undefined,
+        standard_answer: draft.standard_answer,
+        explanation: draft.explanation,
+        publish: false,
+      },
+    })
+    message.success('已保存为草稿，请在列表中审核上架')
+    aiDraft.open = false
+    await load()
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : '保存失败')
+  } finally {
+    aiDraft.saving = false
+  }
+}
+
 async function transition(record: AdminQuestion, toStatus: string) {
   if (toStatus === 'rejected') {
     transitionModal.open = true
@@ -342,7 +424,10 @@ onMounted(async () => {
         <h2 class="page-title">题库管理</h2>
         <div class="page-desc">录入、审核、上架与下架题目；家长投稿通过后进入公共题库。</div>
       </div>
-      <a-button type="primary" @click="openCreate">新增题目</a-button>
+      <div style="display: flex; gap: 8px">
+        <a-button @click="openAiDraft">AI 出题</a-button>
+        <a-button type="primary" @click="openCreate">新增题目</a-button>
+      </div>
     </div>
 
     <div class="filter-row">
@@ -538,6 +623,63 @@ onMounted(async () => {
             placeholder="告诉家长需要修改什么"
           />
         </a-form-item>
+      </a-form>
+    </a-modal>
+  <a-modal
+      v-model:open="aiDraft.open"
+      title="AI 出题（本地模型，草稿）"
+      :confirm-loading="aiDraft.saving"
+      :ok-button-props="{ disabled: !aiDraft.draft }"
+      ok-text="保存为草稿"
+      cancel-text="关闭"
+      width="680px"
+      @ok="saveAiDraft"
+    >
+      <a-form layout="vertical">
+        <a-row :gutter="16">
+          <a-col :span="10">
+            <a-form-item label="知识点" required>
+              <a-select
+                v-model:value="aiDraft.knowledge_point_id"
+                :options="activeKnowledgePoints.map((item) => ({ value: item.id, label: item.name }))"
+                placeholder="选择知识点"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :span="8">
+            <a-form-item label="题型">
+              <a-select v-model:value="aiDraft.question_type" :options="typeOptions" />
+            </a-form-item>
+          </a-col>
+          <a-col :span="6">
+            <a-form-item label="难度">
+              <a-input-number
+                v-model:value="aiDraft.difficulty"
+                :min="1"
+                :max="5"
+                style="width: 100%"
+              />
+            </a-form-item>
+          </a-col>
+        </a-row>
+        <a-space>
+          <a-button :loading="aiDraft.loading" @click="generateAiDraft">生成草稿</a-button>
+          <span class="page-desc">本地模型生成，约 5–10 秒</span>
+        </a-space>
+        <a-spin :spinning="aiDraft.loading">
+          <div v-if="aiDraft.draft" style="margin-top: 12px; line-height: 1.8">
+            <div><strong>题干：</strong>{{ aiDraft.draft.stem }}</div>
+            <div v-if="aiDraft.draft.options">
+              <strong>选项：</strong>
+              <span v-for="(value, key) in aiDraft.draft.options || {}" :key="key">
+                {{ key }}. {{ value }}　
+              </span>
+            </div>
+            <div><strong>标准答案：</strong>{{ aiDraft.draft.standard_answer }}</div>
+            <div><strong>解析：</strong>{{ aiDraft.draft.explanation }}</div>
+            <div class="page-desc">草稿不会直接入库；保存后为「草稿」状态，需审核上架。</div>
+          </div>
+        </a-spin>
       </a-form>
     </a-modal>
   </div>

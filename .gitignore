@@ -13,9 +13,24 @@ hm-insurance/
 
 # 本地保留、不入库的资料
 docs/
-prototype/
+prototype/*
 rules/
 CLAUDE.md
+
+# 例外：宠物改版原型纳入版本管理（需要可回退）
+!prototype/pet-v2/
+!prototype/pet-v2/**
+
+# 本机 agent 配置与个人资料
+.dsh/
+interview-prep/
+
+# 论文/答辩交付物（大二进制，不进代码仓库）
+论文初稿-*
+答辩PPT-*
+
+# 宠物素材原料图（本地保留，派生素材已入库）
+宠物图片/
 
 # 环境变量与本地数据
 .env

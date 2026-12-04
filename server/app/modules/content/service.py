@@ -92,6 +92,10 @@ class ContentService:
         question = await self.questions.find_by_stem(stem.strip())
         return self._question_dict(question) if question else None
 
+    async def get_knowledge_point_name(self, knowledge_point_id: int) -> str | None:
+        points = await self.knowledge_points.list_by_ids([knowledge_point_id])
+        return points[0].name if points else None
+
     async def find_knowledge_point_by_code(self, code: str) -> dict | None:
         point = await self.knowledge_points.get_by_code(code)
         if point is None or point.status != "active":

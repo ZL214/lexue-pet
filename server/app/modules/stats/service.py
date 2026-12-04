@@ -205,7 +205,7 @@ class StatsService:
         if not suggestions:
             suggestions.append("保持现在的节奏，学完可以喂喂宠物。")
 
-        return {
+        result = {
             "summary": summary,
             "suggestions": suggestions,
             "generated_by": "rule",
@@ -217,6 +217,52 @@ class StatsService:
                 "wrong_count": wrong_count,
             },
         }
+
+        # 有学习记录时优先用 LangChain + 本地模型生成总结；失败自动降级为上面的规则版
+        if tasks or answers:
+            import time
+
+            from app.agents import AIUnavailable
+            from app.agents.call_log import log_ai_call
+            from app.agents.learning_summary import generate_learning_summary
+            from app.agents.providers import text_llm_model, text_llm_provider
+
+            started = time.monotonic()
+            try:
+                ai = await generate_learning_summary(
+                    period=period,
+                    stats={
+                        "completed_tasks": completed_tasks,
+                        "total_answered": total_answered,
+                        "first_rate": first_rate,
+                        "wrong_count": wrong_count,
+                    },
+                )
+            except AIUnavailable:
+                await log_ai_call(
+                    call_type="llm",
+                    provider=text_llm_provider(),
+                    model=text_llm_model(),
+                    status="failed",
+                    latency_ms=int((time.monotonic() - started) * 1000),
+                    child_id=child_id,
+                    error_code="AI_UNAVAILABLE",
+                )
+            else:
+                result["summary"] = ai["summary"]
+                result["suggestions"] = ai["suggestions"]
+                result["generated_by"] = "llm"
+                result["degraded"] = False
+                await log_ai_call(
+                    call_type="llm",
+                    provider=text_llm_provider(),
+                    model=text_llm_model(),
+                    status="success",
+                    latency_ms=int((time.monotonic() - started) * 1000),
+                    child_id=child_id,
+                )
+
+        return result
 
     async def activity(
         self,

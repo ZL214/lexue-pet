@@ -94,5 +94,19 @@ class WrongQuestionRepository:
         )
         return list(result.all())
 
+    async def latest_tutoring_session(self, child_id: int, question_id: int):
+        """该孩子这道题最近一次辅导会话（用于错题本展示原图与确认文本）。"""
+        from app.modules.tutoring.models import TutoringSession
+
+        return await self.session.scalar(
+            select(TutoringSession)
+            .where(
+                TutoringSession.child_id == child_id,
+                TutoringSession.question_id == question_id,
+            )
+            .order_by(TutoringSession.started_at.desc(), TutoringSession.id.desc())
+            .limit(1)
+        )
+
     def add(self, wrong: WrongQuestion) -> None:
         self.session.add(wrong)

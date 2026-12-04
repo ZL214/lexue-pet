@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>乐学萌宠 · 宠物三阶段进化原型 v3（单宠物）</title>
+<style>
+  :root{
+    --paper:#fbf6ea; --paper2:#fffdf6; --ink:#2b2a25; --pencil:#8a8577;
+    --line:#e6ddc8; --red:#c9483a; --mint:#1e9c7b; --mint-soft:#e4f3ee; --gold:#e8b23a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--paper);color:var(--ink);
+       font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  .phone{max-width:390px;margin:0 auto;padding:0 0 84px;position:relative;min-height:100vh}
+  .topbar{position:sticky;top:0;z-index:20;background:rgba(251,246,234,.94);
+          backdrop-filter:blur(8px);padding:12px 16px 10px;border-bottom:1px solid var(--line)}
+  .topbar h1{margin:0;font-size:16px;text-align:center}
+  .topbar p{margin:4px 0 0;font-size:11px;color:var(--pencil);text-align:center}
+  .sec{padding:0 14px}
+  .card{background:var(--paper2);border:1px solid var(--line);border-radius:20px;padding:14px}
+
+  /* 主舞台 */
+  .scene{margin-top:12px;position:relative;border-radius:24px;overflow:hidden;
+         background:linear-gradient(180deg,#fff8e6 0%,#f7edd7 62%,#f2e6c9 100%);
+         border:1px solid var(--line);padding:12px 12px 14px}
+  .chip-row{display:flex;justify-content:space-between;align-items:center}
+  .chip{display:inline-block;font-size:11px;padding:3px 9px;border-radius:99px;
+        background:#efe6cf;color:#7a6f52;font-weight:700}
+  .chip.gold{background:#fdf0cf;color:#9a6f12}
+  .chip.mint{background:var(--mint-soft);color:#157a5f}
+
+  .stage-box{height:200px;display:flex;align-items:flex-end;justify-content:center;
+             position:relative;margin:2px 0 0}
+  .stage-box::after{content:"";position:absolute;bottom:8px;width:132px;height:15px;border-radius:50%;
+             background:radial-gradient(50% 50% at 50% 50%,rgba(120,92,50,.26),rgba(120,92,50,0) 70%)}
+  .fig{display:flex;align-items:flex-end;justify-content:center;height:100%;width:100%}
+  .pet-holder{position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center}
+  .acc{position:absolute;transform:translateX(-50%);pointer-events:none;image-rendering:pixelated;z-index:2}
+  .pet-img{height:100%;width:auto;object-fit:contain;position:relative;z-index:1;
+           animation:breathe 3.4s ease-in-out infinite}
+  @keyframes breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-5px) scale(1.015)}}
+  .pet-img.jumping{animation:jump .62s ease}
+  @keyframes jump{0%,100%{transform:translateY(0)}35%{transform:translateY(-22px) scale(1.04)}65%{transform:translateY(-8px)}}
+
+  .fallback{width:132px;height:132px;position:relative;animation:breathe 3.4s ease-in-out infinite}
+  .fb-body{position:absolute;left:50%;bottom:4px;width:76px;height:56px;margin-left:-38px;border-radius:50% 50% 46% 46%;
+           background:linear-gradient(180deg,#ffd9a8,#f0a458);border:2px solid #e08e3c}
+  .fb-head{position:absolute;left:50%;top:14px;width:94px;height:86px;margin-left:-47px;border-radius:52% 52% 48% 48%;
+           background:radial-gradient(120% 110% at 32% 18%,#fff0d4 0%,#ffd9a8 44%,#f2a758 100%);border:2px solid #e08e3c}
+  .fb-ear{position:absolute;top:2px;width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;
+          border-bottom:30px solid #e8933f}
+  .fb-ear.l{left:14px;transform:rotate(-20deg)}
+  .fb-ear.r{right:14px;transform:rotate(20deg)}
+  .fb-eye{position:absolute;top:38px;width:12px;height:15px;background:#2b2a25;border-radius:50%;animation:blink 4.8s infinite}
+  .fb-eye.l{left:24px}.fb-eye.r{right:24px}
+  @keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+  .fb-blush{position:absolute;top:56px;width:16px;height:9px;background:rgba(240,141,130,.5);border-radius:50%;filter:blur(1px)}
+  .fb-blush.l{left:10px}.fb-blush.r{right:10px}
+  .fb-mouth{position:absolute;left:50%;top:60px;width:18px;height:9px;margin-left:-9px;
+            border-bottom:2px solid #b4503a;border-radius:0 0 18px 18px}
+  .fb-scale{display:flex;align-items:flex-end;justify-content:center}
+
+  .pet-name{text-align:center;font-size:19px;font-weight:800;margin-top:6px;
+            font-family:"KaiTi","STKaiti",serif}
+
+  .stats{display:flex;gap:10px;margin-top:12px}
+  .stat{flex:1;background:#fffef9;border:1px solid var(--line);border-radius:14px;padding:9px 11px}
+  .stat .k{font-size:10px;color:var(--pencil)}
+  .stat .v{font-size:19px;font-weight:800;margin-top:1px}
+  .stat .v small{font-size:10px;color:var(--pencil);font-weight:500}
+
+  .growth{margin-top:12px}
+  .nodes{display:flex;position:relative;margin-bottom:6px}
+  .nodes::before{content:"";position:absolute;left:16%;right:16%;top:6px;height:2px;background:var(--line)}
+  .filler{position:absolute;left:16%;top:6px;height:2px;background:var(--mint);transition:.4s}
+  .node{flex:1;text-align:center;font-size:10.5px;color:var(--pencil);position:relative;z-index:1}
+  .node .dot{width:13px;height:13px;border-radius:50%;background:#e8e0cb;margin:0 auto 4px;
+             border:2px solid #fffdf6;box-shadow:0 0 0 1px var(--line);transition:.3s}
+  .node.done .dot{background:var(--mint);box-shadow:0 0 0 1px var(--mint)}
+  .node.cur .dot{background:var(--gold);box-shadow:0 0 0 4px rgba(232,178,58,.22);transform:scale(1.15)}
+  .node.done,.node.cur{color:var(--ink);font-weight:700}
+  .bar{height:8px;border-radius:99px;background:#ece3cd;overflow:hidden}
+  .bar > i{display:block;height:100%;border-radius:99px;transition:width .45s ease;
+           background:linear-gradient(90deg,#3bbf9a,#1e9c7b)}
+  .bar.full > i{background:linear-gradient(90deg,#f0c65a,#e8b23a)}
+  .hint{font-size:11px;color:var(--pencil);margin-top:6px}
+
+  .btns{display:flex;gap:10px;margin-top:12px}
+  .btn{flex:1;height:44px;border-radius:14px;border:none;font-size:13.5px;font-weight:700;
+       font-family:inherit;transition:transform .12s}
+  .btn:active{transform:scale(.97)}
+  .btn.soft{background:var(--mint-soft);color:#157a5f;border:1px solid #c9e7dc}
+  .btn.ghost{background:#fffef9;color:var(--ink);border:1px solid var(--line)}
+  .btn.gold{background:linear-gradient(180deg,#f3c860,#e0a52c);color:#5c3d05;border:1px solid #d29b28}
+
+  /* 进化弹层 */
+  .evo{position:fixed;inset:0;z-index:60;display:none;place-items:center;
+       background:radial-gradient(circle at 50% 42%,rgba(255,246,214,.97),rgba(251,240,205,.98))}
+  .evo.show{display:grid;animation:fadein .28s ease}
+  @keyframes fadein{from{opacity:0}to{opacity:1}}
+  .evo-card{text-align:center;padding:0 24px;position:relative;z-index:2}
+  .evo-title{font-size:13px;letter-spacing:5px;color:#9a6f12;font-weight:800}
+  .evo-name{font-size:25px;font-weight:800;margin:8px 0 4px;font-family:"KaiTi","STKaiti",serif}
+  .evo-stage{font-size:13px;color:#7a6f52;margin-bottom:14px}
+  .evo-pet{height:230px;display:flex;align-items:flex-end;justify-content:center}
+  .evo-pet img{height:100%;width:auto;object-fit:contain;animation:evopop .8s cubic-bezier(.2,1.5,.4,1)}
+  .evo .ring{position:absolute;width:260px;height:260px;border-radius:50%;
+             border:2px dashed rgba(232,178,58,.55);animation:spin 9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes evopop{0%{transform:scale(.4);opacity:0}55%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+  .evo .btn{width:180px;flex:none;height:44px;margin:18px auto 0}
+  .confetti{position:absolute;width:8px;height:8px;border-radius:2px;animation:fall 1.6s ease-in forwards}
+  @keyframes fall{0%{transform:translateY(-40px) rotate(0);opacity:1}100%{transform:translateY(420px) rotate(420deg);opacity:0}}
+
+  /* 换装（占位，口径待定） */
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;padding:0 2px;margin:20px 0 9px}
+  .sec-head h2{margin:0;font-size:16px;font-family:"KaiTi","STKaiti",serif}
+  .sec-head span{font-size:11px;color:var(--pencil)}
+  .skins{display:flex;gap:10px}
+  .skin{flex:1;border-radius:16px;border:1px solid var(--line);background:var(--paper2);
+        padding:9px 11px;display:flex;align-items:center;gap:9px}
+  .skin.sel{border-color:var(--mint);background:var(--mint-soft)}
+  .skin .thumb{width:34px;height:34px;border-radius:10px;background:#fdf3e0;display:grid;place-items:center;overflow:hidden;position:relative}
+  .skin .thumb img{width:100%;height:100%;object-fit:contain}
+  .skin .thumb img.thumb-acc{position:absolute;transform:translateX(-50%);object-fit:contain}
+  .skin b{font-size:12.5px}
+  .skin.disabled{opacity:.45}
+
+  /* 调试条 */
+  .dev{position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(43,42,37,.92);
+       color:#f6f0dd;padding:8px 12px;display:flex;gap:6px;align-items:center;justify-content:center;
+       font-size:11px;flex-wrap:wrap}
+  .dev b{font-weight:700;opacity:.7;margin-right:2px}
+  .dev button{background:rgba(255,255,255,.12);color:#f6f0dd;border:none;border-radius:8px;
+              padding:5px 9px;font-size:11px;font-family:inherit}
+  .dev button.on{background:var(--gold);color:#4a3208;font-weight:700}
+  .foot-note{font-size:11px;color:var(--pencil);text-align:center;margin:16px 14px 0;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="topbar">
+    <h1>萌宠</h1>
+    <p>三阶段进化原型 v3 · 单宠物 · 数据为示意</p>
+  </div>
+
+  <div class="sec">
+    <div class="scene card">
+      <div class="chip-row">
+        <span class="chip" id="stageChip">幼年</span>
+        <span class="chip mint" id="evoChip">成长值只增不减</span>
+      </div>
+
+      <div class="stage-box" id="stageBox"></div>
+      <div class="pet-name" id="petName">小绿</div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="k">成长值</div>
+          <div class="v" id="growthV">0 <small>/ 50</small></div>
+        </div>
+        <div class="stat">
+          <div class="k">我的积分</div>
+          <div class="v" id="pointsV">120</div>
+        </div>
+      </div>
+
+      <div class="growth">
+        <div class="nodes" id="nodes">
+          <div class="filler" id="filler" style="width:0"></div>
+          <div class="node cur"><div class="dot"></div><span>幼年</span></div>
+          <div class="node"><div class="dot"></div><span>成年</span></div>
+          <div class="node"><div class="dot"></div><span>完全体</span></div>
+        </div>
+        <div class="bar" id="bar"><i style="width:0"></i></div>
+        <div class="hint" id="hint">再获得 50 成长值，就要进入成年啦。</div>
+      </div>
+
+      <div class="btns">
+        <button class="btn soft" id="feedBtn">喂一颗糖 · 10 积分</button>
+        <button class="btn ghost" id="touchBtn">摸摸头</button>
+      </div>
+    </div>
+
+    <div class="sec-head">
+      <h2>外观</h2>
+      <span id="skinCount">3 套</span>
+    </div>
+    <div class="skins" id="skins"></div>
+
+    <p class="foot-note">
+      配饰是叠加层（离体贴着放），不需要改宠物模型；三个成长阶段各有一套锚点。<br/>
+      切换会走一次 skin 动作并写互动流水（正式实现）。
+    </p>
+  </div>
+
+  <div class="evo" id="evo">
+    <div class="ring"></div>
+    <div class="evo-card">
+      <div class="evo-title">进 化 啦</div>
+      <div class="evo-name" id="evoName">小绿</div>
+      <div class="evo-stage" id="evoStage">幼年 → 成年</div>
+      <div class="evo-pet" id="evoPet"></div>
+      <button class="btn gold" id="evoOk">太好啦</button>
+    </div>
+  </div>
+
+  <div class="dev">
+    <b>阶段</b>
+    <button data-stage="1">幼年</button>
+    <button data-stage="2">成年</button>
+    <button data-stage="3">完全体</button>
+    <b>快捷</b>
+    <button id="resetAll">重置</button>
+  </div>
+</div>
+
+<script>
+/* 单宠物：一条龙 + 三套外观（原样 / 光环 / 王冠），配饰离体贴着放，不改宠物模型
+   素材：assets/pets/dragon/s1..s3.png + assets/accessories/{halo,crown}.png */
+const PET = { name:'小绿' };
+const SKINS = [
+  { code:'none',  name:'原样', desc:'不戴装饰' },
+  { code:'halo',  name:'光环', desc:'头顶光圈' },
+  { code:'crown', name:'王冠', desc:'顶在头上' }
+];
+/* 各阶段配饰锚点：[中心x, 顶部y, 宽度]，相对宠物图 512 画布 */
+const ACC_POS = {
+  halo:  { 1:[0.50, 0.100, 0.30], 2:[0.50, 0.055, 0.25], 3:[0.43, 0.055, 0.21] },
+  crown: { 1:[0.50, 0.185, 0.32], 2:[0.50, 0.135, 0.28], 3:[0.43, 0.130, 0.26] }
+};
+const STAGE = { 1:'幼年', 2:'成年', 3:'完全体' };
+const THRESHOLD = { 1:50, 2:120, 3:null };   // 与 rule_config 演示值一致
+
+const state = { growth:0, points:120, stage:1, skin:'none' };
+
+const $ = (id) => document.getElementById(id);
+
+function stageOf(g){ return g >= 120 ? 3 : g >= 50 ? 2 : 1; }
+function nextThreshold(s){ return THRESHOLD[s]; }
+
+function fallbackNode(){
+  const d = document.createElement('div');
+  d.className = 'fallback';
+  d.innerHTML =
+    '<div class="fb-ear l"></div><div class="fb-ear r"></div>' +
+    '<div class="fb-body"></div>' +
+    '<div class="fb-head">' +
+      '<div class="fb-eye l"></div><div class="fb-eye r"></div>' +
+      '<div class="fb-blush l"></div><div class="fb-blush r"></div>' +
+      '<div class="fb-mouth"></div>' +
+    '</div>';
+  return d;
+}
+
+function figure(stage, cls, scale){
+  const holder = document.createElement('div');
+  holder.className = 'pet-holder';
+
+  const img = document.createElement('img');
+  img.className = cls || '';
+  img.alt = PET.name;
+  img.src = 'assets/pets/dragon/s' + stage + '.png';
+  img.onerror = function(){
+    img.remove();
+    const inner = fallbackNode();
+    if (scale && scale !== 1) {
+      inner.style.transform = 'scale(' + scale + ')';
+      inner.style.transformOrigin = 'center bottom';
+    }
+    holder.appendChild(inner);
+  };
+  holder.appendChild(img);
+
+  // 配饰叠加层（离体：只贴在头顶附近，不覆盖身体）
+  if (state.skin !== 'none' && ACC_POS[state.skin] && ACC_POS[state.skin][stage]) {
+    const p = ACC_POS[state.skin][stage];
+    const acc = document.createElement('img');
+    acc.className = 'acc';
+    acc.alt = '';
+    acc.src = 'assets/accessories/' + state.skin + '.png';
+    acc.style.left = (p[0] * 100) + '%';
+    acc.style.top = (p[1] * 100) + '%';
+    acc.style.width = (p[2] * 100) + '%';
+    holder.appendChild(acc);
+  }
+
+  const wrap = document.createElement('div');
+  wrap.className = 'fig';
+  wrap.appendChild(holder);
+  return wrap;
+}
+
+function render(){
+  const box = $('stageBox');
+  box.innerHTML = '';
+  box.appendChild(figure(state.stage, 'pet-img', 1));
+
+  $('petName').textContent = PET.name;
+  $('stageChip').textContent = STAGE[state.stage];
+  $('stageChip').className = 'chip' + (state.stage === 3 ? ' gold' : '');
+  $('growthV').innerHTML = state.growth + ' <small>/ ' + (nextThreshold(state.stage) || '满级') + '</small>';
+  $('pointsV').textContent = state.points;
+
+  const nodes = [].slice.call($('nodes').querySelectorAll('.node'));
+  nodes.forEach(function(n, i){
+    n.className = 'node' + (i + 1 < state.stage ? ' done' : i + 1 === state.stage ? ' cur' : '');
+  });
+  $('filler').style.width = state.stage >= 3 ? '68%' : state.stage === 2 ? '34%' : '0';
+
+  const nt = nextThreshold(state.stage);
+  if (!nt) {
+    $('bar').classList.add('full');
+    $('bar').firstElementChild.style.width = '100%';
+    $('hint').textContent = PET.name + '已经是完全体啦。';
+    $('evoChip').textContent = '已满级';
+    $('evoChip').className = 'chip gold';
+  } else {
+    $('bar').classList.remove('full');
+    $('bar').firstElementChild.style.width = Math.min(100, Math.round(state.growth / nt * 100)) + '%';
+    $('hint').textContent = '再获得 ' + Math.max(0, nt - state.growth) + ' 成长值，就要进入' + STAGE[state.stage + 1] + '啦。';
+    $('evoChip').textContent = '成长值只增不减';
+    $('evoChip').className = 'chip mint';
+  }
+}
+
+function feed(){
+  if (state.points < 10) { flashHint('积分不够啦，先完成今日任务'); return; }
+  state.points -= 10;
+  gain(12);
+}
+function touch(){ gain(2); }
+
+function gain(delta){
+  const before = state.stage;
+  state.growth += delta;
+  state.stage = stageOf(state.growth);
+  const img = document.querySelector('#stageBox .pet-img');
+  if (img) { img.classList.add('jumping'); setTimeout(function(){ img.classList.remove('jumping'); }, 640); }
+  render();
+  if (state.stage > before) playEvolution(before, state.stage);
+}
+
+function playEvolution(from, to){
+  $('evoName').textContent = PET.name;
+  $('evoStage').textContent = STAGE[from] + ' → ' + STAGE[to];
+  const box = $('evoPet');
+  box.innerHTML = '';
+  box.appendChild(figure(to, '', 1.5));
+  const evo = $('evo');
+  evo.classList.add('show');
+  confetti(evo);
+  $('evoOk').onclick = function(){ evo.classList.remove('show'); };
+}
+
+function confetti(host){
+  const colors = ['#e8b23a','#c9483a','#1e9c7b','#6aa9e0'];
+  for (let i = 0; i < 22; i++) {
+    const s = document.createElement('div');
+    s.className = 'confetti';
+    s.style.left = (8 + Math.random() * 84) + '%';
+    s.style.background = colors[i % colors.length];
+    s.style.animationDelay = (Math.random() * .5) + 's';
+    host.appendChild(s);
+    setTimeout(function(){ s.remove(); }, 2400);
+  }
+}
+
+let hintTimer = null;
+function flashHint(text){
+  let el = $('toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    el.style.cssText = 'position:fixed;left:50%;bottom:78px;transform:translateX(-50%);' +
+      'background:rgba(43,42,37,.9);color:#fffdf6;font-size:12.5px;padding:9px 15px;border-radius:99px;' +
+      'z-index:80;opacity:0;transition:.22s;white-space:nowrap;max-width:88vw;overflow:hidden;text-overflow:ellipsis';
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  el.style.opacity = 1;
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(function(){ el.style.opacity = 0; }, 1800);
+}
+
+/* 外观区：原样 / 光环 / 王冠，缩略图按当前阶段预览 */
+function thumbFor(skinCode){
+  const th = document.createElement('div');
+  th.className = 'thumb';
+  const im = document.createElement('img');
+  im.src = 'assets/pets/dragon/s' + state.stage + '.png';
+  im.alt = '';
+  im.style.width = '100%';
+  im.style.height = '100%';
+  im.style.objectFit = 'contain';
+  im.onerror = function(){ im.remove(); };
+  th.appendChild(im);
+  if (skinCode !== 'none' && ACC_POS[skinCode] && ACC_POS[skinCode][state.stage]) {
+    const p = ACC_POS[skinCode][state.stage];
+    const acc = document.createElement('img');
+    acc.className = 'thumb-acc';
+    acc.src = 'assets/accessories/' + skinCode + '.png';
+    acc.alt = '';
+    acc.style.left = (p[0] * 100) + '%';
+    acc.style.top = (p[1] * 100) + '%';
+    acc.style.width = (p[2] * 100) + '%';
+    th.appendChild(acc);
+  }
+  return th;
+}
+
+function renderSkins(){
+  const wrap = $('skins');
+  wrap.innerHTML = '';
+  SKINS.forEach(function(it){
+    const el = document.createElement('div');
+    el.className = 'skin' + (state.skin === it.code ? ' sel' : '');
+    el.appendChild(thumbFor(it.code));
+    const b = document.createElement('b');
+    b.textContent = it.name;
+    el.appendChild(b);
+    el.onclick = function(){
+      if (state.skin === it.code) return;
+      state.skin = it.code;
+      render();
+      renderSkins();
+      flashHint(it.code === 'none' ? '换回原样' : '换上' + it.name);
+    };
+    wrap.appendChild(el);
+  });
+}
+
+Array.prototype.forEach.call(document.querySelectorAll('.dev [data-stage]'), function(b){
+  b.onclick = function(){
+    state.stage = Number(b.dataset.stage);
+    state.growth = [0, 60, 140][state.stage - 1];
+    render(); renderSkins();
+    flashHint('已切到「' + STAGE[state.stage] + '」用于对图');
+  };
+});
+
+$('resetAll').onclick = function(){
+  state.growth = 0; state.points = 120; state.stage = 1;
+  render(); renderSkins();
+  flashHint('已重置');
+};
+
+$('feedBtn').onclick = feed;
+$('touchBtn').onclick = touch;
+
+render();
+renderSkins();
+</script>
+</body>
+</html>

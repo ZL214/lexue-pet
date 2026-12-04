@@ -78,9 +78,9 @@
               <button
                 v-if="turn.reply_audio_url"
                 class="audio-btn"
-                @tap="playAudio(turn.reply_audio_url)"
+                @tap="playAudio(turn.reply_audio_url, turn.id)"
               >
-                ▶ 听语音
+                {{ playingTurnId === turn.id ? (audioPaused ? '▶ 继续' : '⏸ 暂停') : '▶ 听语音' }}
               </button>
             </view>
           </view>
@@ -152,6 +152,9 @@ const cameraOpen = ref(false)
 const confirming = ref(false)
 const sending = ref(false)
 const recording = ref(false)
+// 语音讲解播放状态：同一条提示再次点击切换暂停/继续，实现「支持暂停播放」
+const playingTurnId = ref<string | null>(null)
+const audioPaused = ref(false)
 const session = ref<TutoringSessionData | null>(null)
 const turns = ref<TutoringTurn[]>([])
 const confirmedText = ref('')
@@ -448,13 +451,34 @@ function toggleRecord() {
   }
 }
 
-async function playAudio(path: string) {
+async function playAudio(path: string, turnId?: string) {
+  // 同一条提示：已暂停则继续，正在播则暂停
+  if (turnId && playingTurnId.value === turnId && audioContext) {
+    if (audioPaused.value) {
+      audioContext.play()
+      audioPaused.value = false
+    } else {
+      audioContext.pause()
+      audioPaused.value = true
+    }
+    return
+  }
   try {
     const local = await downloadMedia(path)
     audioContext?.destroy()
     audioContext = uni.createInnerAudioContext()
     audioContext.src = local
-    audioContext.onEnded(() => audioContext?.destroy())
+    playingTurnId.value = turnId ?? null
+    audioPaused.value = false
+    audioContext.onEnded(() => {
+      playingTurnId.value = null
+      audioPaused.value = false
+      audioContext?.destroy()
+    })
+    audioContext.onError(() => {
+      playingTurnId.value = null
+      audioPaused.value = false
+    })
     audioContext.play()
   } catch (error) {
     toastError(error)
@@ -484,6 +508,10 @@ async function endSession() {
 }
 
 function resetSession() {
+  audioContext?.destroy()
+  audioContext = null
+  playingTurnId.value = null
+  audioPaused.value = false
   session.value = null
   turns.value = []
   confirmedText.value = ''

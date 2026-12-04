@@ -72,6 +72,46 @@ class AdminQuestionService:
         await self.session.commit()
         return await self.detail(question.id)
 
+    async def draft(self, admin_id: int, payload) -> dict:
+        """用本地模型生成题目草稿：只返回建议内容，不入库，审核后走创建接口。"""
+        point = await self.session.scalar(
+            select(KnowledgePoint).where(
+                KnowledgePoint.id == payload.knowledge_point_id,
+                KnowledgePoint.status == "active",
+            )
+        )
+        if point is None:
+            raise NotFoundError("知识点不存在或已停用")
+
+        from app.agents.question_drafter import draft_question
+
+        draft = await draft_question(
+            knowledge_point_name=point.name,
+            question_type=payload.question_type,
+            difficulty=payload.difficulty,
+        )
+        # 生成内容先过与人工录入相同的校验，校验不过直接拒绝，避免脏数据
+        normalized = validate_question_payload(
+            question_type=payload.question_type,
+            difficulty=payload.difficulty,
+            stem=draft["stem"],
+            options=draft.get("options"),
+            standard_answer=draft["standard_answer"],
+            explanation=draft["explanation"],
+        )
+        return {
+            "knowledge_point_id": str(point.id),
+            "knowledge_point_name": point.name,
+            "question_type": normalized["question_type"],
+            "difficulty": normalized["difficulty"],
+            "stem": normalized["stem"],
+            "options": normalized["options_json"],
+            "standard_answer": normalized["standard_answer"],
+            "explanation": normalized["explanation"],
+            "source": "ai_draft",
+            "note": "AI 生成草稿，未入库；请审核后调用创建接口保存（publish=false 为草稿）",
+        }
+
     async def list_questions(
         self,
         *,
@@ -293,6 +333,10 @@ class AdminQuestionService:
             question.review_note = None
         elif to_status == "offline":
             question.review_note = review_note
+            # FR-QU-06：题目下架后，未作答任务项自动跳过并重算任务，避免任务永久卡住
+            from app.modules.plan.service import PlanService
+
+            await PlanService(self.session).skip_question_items_for_all(question.id)
         else:
             question.reviewed_by_admin_id = None
             question.reviewed_at = None

@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.common.utils import utcnow
+from app.common.utils import shanghai_today, utcnow
 from app.modules.accounts.service import AccountService
 from app.modules.content.service import ContentService
 from app.modules.plan.service import PlanService
@@ -21,6 +21,9 @@ _IDEMPOTENCY_CACHE: dict[tuple[int, int, str], tuple[float, dict]] = {}
 
 _JUDGE_TRUE = {"true", "对", "正确", "√", "1", "yes", "是"}
 _JUDGE_FALSE = {"false", "错", "错误", "×", "x", "0", "no", "否"}
+# BR-07 约等于规则：答案前的「≈ / 约 / 大约 / 约等于」视为同一数值
+_APPROX_PREFIX = re.compile(r"^\s*(约等于|约为|大约|约|≈|~)\s*")
+_NUMERIC_TOLERANCE = Decimal("0.000001")
 _UNIT_SUFFIXES = (
     "厘米", "分米", "千米", "毫米", "米", "千克", "克", "颗", "个", "人",
     "元", "角", "分", "小时", "分钟", "时", "秒", "度",
@@ -37,7 +40,9 @@ def _normalize_judge(value: str) -> str | None:
 
 
 def _normalize_number(value: str) -> Decimal | None:
-    text = value.strip().translate(
+    text = _APPROX_PREFIX.sub("", value.strip())
+    text = text.replace("≈", "").strip()
+    text = text.translate(
         str.maketrans("０１２３４５６７８９．－＋", "0123456789.-+")
     )
     text = text.replace(" ", "").replace(",", "").rstrip("。.")
@@ -80,6 +85,9 @@ class GradingService:
 
         if context["task_status"] == "expired":
             raise TaskExpired()
+        if context["task_date"] != shanghai_today():
+            await self.plan.expire_task_if_stale(context["task_id"])
+            raise TaskExpired("任务已过期，不能再作答")
         if context["item_status"] == "skipped":
             raise QuestionNotGradable("题目已跳过，无法作答")
 
@@ -98,6 +106,13 @@ class GradingService:
             await self.repository.count_attempts(task_item_id, context["question_id"]) + 1
         )
         graded = self._grade(question, answer_text)
+        # BR-08：看过这道题的辅导提示后，后续改正不计入「独立改正」
+        hint_viewed = (
+            await self.repository.count_tutor_turns_for_question(
+                child_id, context["question_id"]
+            )
+            > 0
+        )
 
         answer = AnswerRecord(
             child_id=child_id,
@@ -108,7 +123,7 @@ class GradingService:
             is_correct=graded["is_correct"],
             judge_method=graded["method"],
             judge_detail_json=graded["detail"],
-            hint_viewed=False,
+            hint_viewed=hint_viewed,
             answer_source=context["item_type"],
             answered_at=utcnow(),
         )
@@ -255,13 +270,18 @@ class GradingService:
         expected_number = _normalize_number(expected)
         actual_number = _normalize_number(actual)
         if expected_number is not None and actual_number is not None:
+            within_tolerance = (
+                expected_number == actual_number
+                or abs(expected_number - actual_number) <= _NUMERIC_TOLERANCE
+            )
             return {
-                "is_correct": expected_number == actual_number,
+                "is_correct": within_tolerance,
                 "method": "standard_answer",
                 "detail": {
                     "expected": str(expected_number),
                     "actual": str(actual_number),
                     "rule": "numeric_compare",
+                    "tolerance": str(_NUMERIC_TOLERANCE),
                 },
             }
 

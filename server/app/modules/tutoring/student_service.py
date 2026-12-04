@@ -23,6 +23,7 @@ from app.agents.providers import (
     vlm_model,
     vlm_provider,
 )
+from app.common.media import probe_audio_seconds
 from app.common.storage import delete, new_path, resolve, save_bytes
 from app.common.utils import shanghai_today, utcnow
 from app.core.config import settings
@@ -33,6 +34,7 @@ from app.modules.rewards.config_service import RuleConfigService
 from app.modules.rewards.repository import shanghai_day_bounds_utc
 
 from .exceptions import (
+    AudioTooLong,
     DailyTutoringLimitReached,
     FollowUpLimitReached,
     MultipleQuestionsDetected,
@@ -225,6 +227,14 @@ class StudentTutoringService:
         if ask_type == "voice":
             if not audio_bytes:
                 raise AIUnavailable("没有收到语音文件")
+            max_seconds = int(
+                await self.config.get_number("tutoring.max_audio_seconds", 30)
+            )
+            duration = probe_audio_seconds(audio_bytes)
+            if duration is not None and duration > max_seconds:
+                raise AudioTooLong(
+                    f"录音约 {duration:.1f} 秒，超过 {max_seconds} 秒上限"
+                )
             audio_path = save_bytes(
                 audio_bytes,
                 child_id=child_id,
@@ -309,6 +319,8 @@ class StudentTutoringService:
         self._require_active(tutoring_session)
         if turn.speaker != "student" or turn.ask_type != "voice":
             raise TranscriptUnconfirmed("只有学生语音轮次需要确认转写")
+        if await self.repository.has_tutor_reply_after(turn.session_id, turn.turn_no):
+            raise TranscriptUnconfirmed("讲解已生成，不能再修改转写文本")
 
         turn.transcript_text = transcript_text
         turn.transcript_confirmed = 1

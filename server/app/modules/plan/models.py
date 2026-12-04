@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import Date, Enum
+from sqlalchemy import JSON, Date, Enum
 from sqlalchemy.dialects.mysql import BIGINT, DATETIME, SMALLINT, TINYINT
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -14,6 +14,20 @@ class TaskTemplate(Base, CreatedAtMixin, UpdatedAtMixin):
     child_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), unique=True)
     practice_count: Mapped[int] = mapped_column(TINYINT(unsigned=True))
     review_count: Mapped[int] = mapped_column(TINYINT(unsigned=True), default=0)
+    # 次日生效：家长修改模板后先写入 pending_*，到 pending_effective_date 当天提升为生效值
+    pending_practice_count: Mapped[int | None] = mapped_column(
+        TINYINT(unsigned=True), nullable=True
+    )
+    pending_review_count: Mapped[int | None] = mapped_column(
+        TINYINT(unsigned=True), nullable=True
+    )
+    pending_knowledge_point_ids: Mapped[list | None] = mapped_column(
+        JSON, nullable=True
+    )
+    pending_effective_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    pending_updated_at: Mapped[datetime | None] = mapped_column(
+        DATETIME(fsp=3), nullable=True
+    )
 
 
 class TaskTemplateKnowledgePoint(Base, CreatedAtMixin):

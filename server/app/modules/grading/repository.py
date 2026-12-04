@@ -10,6 +10,24 @@ class AnswerRecordRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
+    async def count_tutor_turns_for_question(
+        self, child_id: int, question_id: int
+    ) -> int:
+        """该孩子是否曾就这道题看过辅导提示（用于判定「独立改正」）。"""
+        from app.modules.tutoring.models import TutoringSession, TutoringTurn
+
+        count = await self.session.scalar(
+            select(func.count())
+            .select_from(TutoringTurn)
+            .join(TutoringSession, TutoringSession.id == TutoringTurn.session_id)
+            .where(
+                TutoringSession.child_id == child_id,
+                TutoringSession.question_id == question_id,
+                TutoringTurn.speaker == "tutor",
+            )
+        )
+        return int(count or 0)
+
     async def count_attempts(self, task_item_id: int, question_id: int) -> int:
         count = await self.session.scalar(
             select(func.count())

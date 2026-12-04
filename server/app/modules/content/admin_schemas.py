@@ -38,3 +38,11 @@ class AdminQuestionTransition(RequestSchema):
             value = value.strip()
             return value or None
         return value
+
+
+class AdminQuestionDraftRequest(RequestSchema):
+    """AI 出题请求：只生成草稿，审核后再入库。"""
+
+    knowledge_point_id: int
+    question_type: Literal["oral", "choice", "judge", "vertical", "application"]
+    difficulty: int = Field(ge=1, le=5)

@@ -1,9 +1,12 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.common.audit import write_audit
+from app.common.moderation import find_sensitive, parse_words
 from app.common.utils import utcnow
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import NotFoundError, SensitiveContent
 from app.modules.accounts.service import AccountService
 from app.modules.content.service import ContentService
+from app.modules.rewards.config_service import RuleConfigService
 from app.modules.tutoring.service import TutoringService
 
 from .exceptions import InvalidFeedbackTarget
@@ -18,11 +21,26 @@ class FeedbackService:
         self.accounts = AccountService(session)
         self.content = ContentService(session)
         self.tutoring = TutoringService(session)
+        self.config = RuleConfigService(session)
 
     async def create(
         self, parent_id: int, child_id: int, payload
     ) -> dict:
         await self.accounts.ensure_child(parent_id, child_id)
+        words = parse_words(await self.config.get("content.sensitive_words", ""))
+        hit = find_sensitive(payload.content, words)
+        if hit is not None:
+            await write_audit(
+                self.session,
+                actor_type="parent",
+                actor_id=parent_id,
+                action_type="content_blocked",
+                target_type="feedback",
+                outcome="denied",
+                detail={"child_id": child_id, "word": hit},
+            )
+            await self.session.commit()
+            raise SensitiveContent()
         await self._validate_target(child_id, payload)
 
         now = utcnow()

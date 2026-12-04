@@ -1,13 +1,15 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.audit import write_audit
+from app.common.moderation import find_sensitive, parse_words
 from app.common.utils import utcnow
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import NotFoundError, SensitiveContent
 from app.modules.accounts.service import AccountService
 from app.modules.content.exceptions import QuestionNotEditable
 from app.modules.content.models import Question
 from app.modules.content.question_validation import validate_question_payload
 from app.modules.content.service import ContentService
+from app.modules.rewards.config_service import RuleConfigService
 
 from .repository import ParentQuestionRepository
 
@@ -18,10 +20,40 @@ class ParentQuestionService:
         self.accounts = AccountService(session)
         self.content = ContentService(session)
         self.repository = ParentQuestionRepository(session)
+        self.config = RuleConfigService(session)
+
+    async def _ensure_clean(
+        self, parent_id: int, child_id: int, payload, action: str, target_id: int | None
+    ) -> None:
+        """家长提交的题目/解析含不当用语时拒绝并留审计（敏感内容处理）。"""
+        words = parse_words(await self.config.get("content.sensitive_words", ""))
+        text = " ".join(
+            [
+                payload.stem or "",
+                payload.explanation or "",
+                " ".join(payload.options or []),
+            ]
+        )
+        hit = find_sensitive(text, words)
+        if hit is None:
+            return
+        await write_audit(
+            self.session,
+            actor_type="parent",
+            actor_id=parent_id,
+            action_type="content_blocked",
+            target_type="question",
+            target_id=target_id,
+            outcome="denied",
+            detail={"child_id": child_id, "action": action, "word": hit},
+        )
+        await self.session.commit()
+        raise SensitiveContent()
 
     async def create(self, parent_id: int, child_id: int, payload) -> dict:
         await self.accounts.ensure_child(parent_id, child_id)
         await self.content.require_active_knowledge_points([payload.knowledge_point_id])
+        await self._ensure_clean(parent_id, child_id, payload, "create", None)
         normalized = validate_question_payload(
             question_type=payload.question_type,
             difficulty=payload.difficulty,
@@ -94,6 +126,7 @@ class ParentQuestionService:
             raise QuestionNotEditable()
 
         await self.content.require_active_knowledge_points([payload.knowledge_point_id])
+        await self._ensure_clean(parent_id, child_id, payload, "update", question.id)
         normalized = validate_question_payload(
             question_type=payload.question_type,
             difficulty=payload.difficulty,
