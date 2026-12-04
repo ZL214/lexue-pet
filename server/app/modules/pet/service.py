@@ -23,9 +23,12 @@ from .repository import (
     PetActionLogRepository,
     PetRepository,
     PetSkinRepository,
+    PetStageAssetRepository,
 )
 
-STAGE_NAMES = {1: "幼崽期", 2: "成长期", 3: "成熟期"}
+STAGE_NAMES = {1: "幼年", 2: "成年", 3: "完全体"}
+# 前端按字符串键索引，且固定使用三阶段；用常量固定键集合，避免库中缺行时前端取不到键
+STAGE_KEYS = (1, 2, 3)
 
 
 class PetService:
@@ -37,6 +40,7 @@ class PetService:
         self.config = RuleConfigService(session)
         self.pets = PetRepository(session)
         self.skins = PetSkinRepository(session)
+        self.stage_assets = PetStageAssetRepository(session)
         self.logs = PetActionLogRepository(session)
         self.badges = BadgeDefRepository(session)
         self.child_badges = ChildBadgeRepository(session)
@@ -75,6 +79,8 @@ class PetService:
     async def list_skins(self, account_id: int, child_id: int) -> dict:
         await self.accounts.ensure_child(account_id, child_id)
         skins = await self.skins.list_active(0, 50)
+        # 外观列表每次都要带三阶段形象，读一次全量后复用，避免每个外观各查一次
+        stage_map = await self._stage_asset_map()
         return {
             "default_name": str(await self.config.get("pet.default_name", "宠物")),
             "items": [
@@ -82,7 +88,10 @@ class PetService:
                     "id": str(skin.id),
                     "code": skin.code,
                     "name": skin.name,
-                    "asset_path": skin.asset_path,
+                    "asset_path": skin.asset_path or "",
+                    "stage_assets": {
+                        str(stage): stage_map.get(stage, "") for stage in STAGE_KEYS
+                    },
                 }
                 for skin in skins
             ],
@@ -191,6 +200,17 @@ class PetService:
         target = 3 if pet.growth_value >= stage_2 else 2 if pet.growth_value >= stage_1 else 1
         pet.stage = max(pet.stage, target)
 
+    async def _stage_asset_map(self) -> dict[int, str]:
+        """一次读出三阶段形象素材并转成 {stage: asset_path}。
+
+        _pet_payload 会被 adopt/get_pet/act 反复调用，逐阶段单查会放大查询次数；
+        这里用一次 list_all() 覆盖全部阶段，调用方按 stage 直接取用。
+        """
+        return {
+            asset.stage: asset.asset_path or ""
+            for asset in await self.stage_assets.list_all()
+        }
+
     async def _pet_payload(self, pet: Pet) -> dict:
         balance = await self.rewards.get_balance(pet.child_id)
         stage_1 = await self.config.get_number("pet.growth_stage_1_threshold", 50)
@@ -202,12 +222,17 @@ class PetService:
         else:
             next_threshold = None
         skin = await self.skins.get_by_id(pet.pet_skin_id)
+        stage_map = await self._stage_asset_map()
         return {
             "id": str(pet.id),
             "name": pet.name,
             "growth_value": pet.growth_value,
             "stage": pet.stage,
             "stage_name": STAGE_NAMES.get(pet.stage),
+            # 该阶段未配置素材时给空字符串，由前端回落到占位形象，不打断宠物主流程
+            "stage_asset_path": stage_map.get(pet.stage, ""),
+            # 配饰路径留空表示不戴配饰，契约要求用 None 表达
+            "accessory_path": (skin.asset_path or None) if skin else None,
             "pet_skin_id": str(pet.pet_skin_id),
             "skin_code": skin.code if skin else None,
             "next_stage_threshold": next_threshold,

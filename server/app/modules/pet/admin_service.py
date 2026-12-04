@@ -4,10 +4,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.common.audit import write_audit
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 
-from .models import BadgeDef, PetSkin
+from .models import BadgeDef, PetSkin, PetStageAsset
+from .repository import PetStageAssetRepository
 
 _ALLOWED_CONDITION_TYPES = {"task_completed_count", "pet_stage"}
 _ALLOWED_OPERATORS = {">=", ">", "=="}
+# 成长阶段是固定的三档（与 pet/service.py 的 STAGE_KEYS 一致），管理端必须三行都能看到
+_PET_STAGES = (1, 2, 3)
 
 
 def _validate_condition(condition: dict) -> dict:
@@ -26,6 +29,7 @@ def _validate_condition(condition: dict) -> dict:
 class AdminPetService:
     def __init__(self, session: AsyncSession):
         self.session = session
+        self.stage_assets = PetStageAssetRepository(session)
 
     # ---------- 徽章 ----------
     async def list_badges(
@@ -218,6 +222,41 @@ class AdminPetService:
             "status": skin.status,
             "sort_order": skin.sort_order,
         }
+
+    # ---------- 阶段形象素材 ----------
+    async def list_stage_assets(self) -> dict:
+        """固定返回 1/2/3 三档：库里缺哪档就补空字符串，避免前端按固定三行渲染时取不到键。"""
+        stored = {
+            row.stage: row.asset_path or ""
+            for row in await self.stage_assets.list_all()
+        }
+        return {
+            "items": [
+                {"stage": stage, "asset_path": stored.get(stage, "")}
+                for stage in _PET_STAGES
+            ]
+        }
+
+    async def update_stage_asset(self, admin_id: int, stage: int, payload) -> dict:
+        asset = await self.stage_assets.get_by_stage(stage)
+        if asset is None:
+            # 契约是「PUT 即配置该阶段」，迁移后的库缺行时补建，保证写入一定能落地
+            asset = PetStageAsset(stage=stage, asset_path=payload.asset_path)
+            self.stage_assets.add(asset)
+        else:
+            asset.asset_path = payload.asset_path
+        await write_audit(
+            self.session,
+            actor_type="admin",
+            actor_id=admin_id,
+            action_type="pet_stage_asset_update",
+            target_type="pet_stage_asset",
+            # 阶段素材以 stage 唯一，审计按 stage 定位比自增 id 更直观
+            target_id=stage,
+            detail={"asset_path": payload.asset_path},
+        )
+        await self.session.commit()
+        return {"stage": asset.stage, "asset_path": asset.asset_path}
 
     @staticmethod
     def _badge_dict(badge: BadgeDef) -> dict:

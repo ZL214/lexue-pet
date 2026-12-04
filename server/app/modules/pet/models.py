@@ -8,6 +8,8 @@ from app.common.models import Base, CreatedAtMixin, UpdatedAtMixin
 
 
 class PetSkin(Base, CreatedAtMixin, UpdatedAtMixin):
+    """宠物外观（配饰）：asset_path 存配饰素材路径，留空表示不戴配饰。"""
+
     __tablename__ = "pet_skin"
 
     id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
@@ -18,6 +20,16 @@ class PetSkin(Base, CreatedAtMixin, UpdatedAtMixin):
         Enum("active", "disabled", name="pet_skin_status"), default="active"
     )
     sort_order: Mapped[int] = mapped_column(INTEGER, default=0)
+
+
+class PetStageAsset(Base, CreatedAtMixin, UpdatedAtMixin):
+    """宠物各成长阶段的形象素材；一只宠物形象，故以 stage 唯一。"""
+
+    __tablename__ = "pet_stage_asset"
+
+    id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
+    stage: Mapped[int] = mapped_column(TINYINT(unsigned=True), unique=True)
+    asset_path: Mapped[str] = mapped_column(String(512))
 
 
 class Pet(Base, CreatedAtMixin, UpdatedAtMixin):

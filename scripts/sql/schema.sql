@@ -361,16 +361,27 @@ CREATE TABLE rule_config (
 
 CREATE TABLE pet_skin (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
-  code VARCHAR(30) NOT NULL COMMENT '外观编码，例如 plain / scarf',
+  code VARCHAR(30) NOT NULL COMMENT '外观（配饰）编码，例如 none / halo',
   name VARCHAR(50) NOT NULL COMMENT '外观名称',
-  asset_path VARCHAR(512) NOT NULL COMMENT '外观素材路径（私有存储或前端资源标识）',
+  asset_path VARCHAR(512) NOT NULL COMMENT '配饰素材路径（留空表示不戴配饰）',
   status ENUM('active','disabled') NOT NULL DEFAULT 'active' COMMENT '状态：active=启用，disabled=停用',
   sort_order INT NOT NULL DEFAULT 0 COMMENT '展示排序',
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间（UTC）',
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间（UTC）',
   PRIMARY KEY (id),
   UNIQUE KEY uk_pet_skin_code (code)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='宠物外观素材';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='宠物外观素材（配饰）';
+
+CREATE TABLE pet_stage_asset (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  stage TINYINT UNSIGNED NOT NULL COMMENT '成长阶段：1=幼年，2=成年，3=完全体',
+  asset_path VARCHAR(512) NOT NULL COMMENT '该阶段的宠物形象素材路径',
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间（UTC）',
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间（UTC）',
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_pet_stage (stage),
+  CONSTRAINT chk_pet_stage_asset CHECK (stage BETWEEN 1 AND 3)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='宠物三阶段形象素材';
 
 CREATE TABLE pet (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
@@ -378,7 +389,7 @@ CREATE TABLE pet (
   pet_skin_id BIGINT UNSIGNED NOT NULL COMMENT '当前外观 ID（逻辑关联 pet_skin.id）',
   name VARCHAR(50) NOT NULL COMMENT '宠物名字（演示为团团）',
   growth_value INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '累计成长值（只增不减）',
-  stage TINYINT UNSIGNED NOT NULL DEFAULT 1 COMMENT '成长阶段：1=幼崽期，2=成长期，3=成熟期',
+  stage TINYINT UNSIGNED NOT NULL DEFAULT 1 COMMENT '成长阶段：1=幼年，2=成年，3=完全体',
   adopted_at DATETIME(3) NOT NULL COMMENT '领养时间（UTC）',
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '创建时间（UTC）',
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '更新时间（UTC）',

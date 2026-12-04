@@ -1,7 +1,7 @@
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .models import BadgeDef, ChildBadge, Pet, PetActionLog, PetSkin
+from .models import BadgeDef, ChildBadge, Pet, PetActionLog, PetSkin, PetStageAsset
 
 
 class PetSkinRepository:
@@ -31,6 +31,27 @@ class PetRepository:
 
     def add(self, pet: Pet) -> None:
         self.session.add(pet)
+
+
+class PetStageAssetRepository:
+    """阶段形象素材：全部阶段一次读出，调用方按 stage 取用。"""
+
+    def __init__(self, session: AsyncSession):
+        self.session = session
+
+    async def list_all(self) -> list[PetStageAsset]:
+        result = await self.session.scalars(
+            select(PetStageAsset).order_by(PetStageAsset.stage.asc())
+        )
+        return list(result.all())
+
+    async def get_by_stage(self, stage: int) -> PetStageAsset | None:
+        return await self.session.scalar(
+            select(PetStageAsset).where(PetStageAsset.stage == stage)
+        )
+
+    def add(self, asset: PetStageAsset) -> None:
+        self.session.add(asset)
 
 
 class PetActionLogRepository:

@@ -76,9 +76,9 @@ export const QUESTION_LABELS: Record<string, string> = {
 }
 
 export const STAGE_NAMES: Record<number, string> = {
-  1: '幼崽期',
-  2: '成长期',
-  3: '成熟期',
+  1: '幼年',
+  2: '成年',
+  3: '完全体',
 }
 
 export function toast(title: string, icon: 'none' | 'success' = 'none') {

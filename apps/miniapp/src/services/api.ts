@@ -313,6 +313,10 @@ export interface Pet {
   stage_name: string
   pet_skin_id: string
   skin_code: string | null
+  /** 当前阶段形象素材相对路径，如 "pets/dragon/s2.png" */
+  stage_asset_path: string
+  /** 配饰素材相对路径，如 "pets/accessories/halo.png"；无配饰为 null */
+  accessory_path: string | null
   next_stage_threshold: number | null
   points_balance: number
   feed_points_cost: number
@@ -324,7 +328,10 @@ export interface PetSkin {
   id: string
   code: string
   name: string
+  /** 配饰路径（"原样"为空字符串） */
   asset_path: string
+  /** 三阶段形象路径 */
+  stage_assets: { '1': string; '2': string; '3': string }
 }
 
 export interface PetActionResult {

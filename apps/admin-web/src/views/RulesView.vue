@@ -2,9 +2,24 @@
 import { onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { formatDateTime, request } from '@/api/client'
-import type { BadgeItem, PageData, PetSkinItem, RuleConfigItem } from '@/api/types'
+import { fetchPetStageAssets, updatePetStageAsset } from '@/api/petStageAssets'
+import type { BadgeItem, PageData, PetSkinItem, PetStage, RuleConfigItem } from '@/api/types'
 
 const activeTab = ref('rules')
+
+interface PetStageRow {
+  stage: PetStage
+  label: string
+  asset_path: string
+  saving: boolean
+}
+
+const stageLoading = ref(false)
+const stageRows = reactive<PetStageRow[]>([
+  { stage: 1, label: '幼年', asset_path: '', saving: false },
+  { stage: 2, label: '成年', asset_path: '', saving: false },
+  { stage: 3, label: '完全体', asset_path: '', saving: false },
+])
 
 const ruleLoading = ref(false)
 const rules = ref<RuleConfigItem[]>([])
@@ -86,7 +101,7 @@ const skinColumns = [
   { title: 'ID', dataIndex: 'id', width: 70 },
   { title: '编码', dataIndex: 'code', width: 140 },
   { title: '名称', dataIndex: 'name' },
-  { title: '素材标识', dataIndex: 'asset_path' },
+  { title: '配饰路径', dataIndex: 'asset_path' },
   { title: '排序', dataIndex: 'sort_order', width: 70 },
   { title: '状态', dataIndex: 'status', width: 90 },
   { title: '操作', dataIndex: 'actions', width: 90 },
@@ -127,6 +142,38 @@ async function loadSkins() {
     message.error(error instanceof Error ? error.message : '加载外观失败')
   } finally {
     skinLoading.value = false
+  }
+}
+
+async function loadStageAssets() {
+  stageLoading.value = true
+  try {
+    const items = await fetchPetStageAssets()
+    for (const row of stageRows) {
+      row.asset_path = items.find((item) => item.stage === row.stage)?.asset_path || ''
+    }
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : '加载阶段形象失败')
+  } finally {
+    stageLoading.value = false
+  }
+}
+
+async function saveStageAsset(row: PetStageRow) {
+  const assetPath = row.asset_path.trim()
+  if (!assetPath) {
+    message.warning('素材路径不能为空')
+    return
+  }
+  row.saving = true
+  try {
+    await updatePetStageAsset(row.stage, assetPath)
+    message.success('已保存')
+    await loadStageAssets()
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : '保存失败')
+  } finally {
+    row.saving = false
   }
 }
 
@@ -263,8 +310,9 @@ function openSkinEdit(row: PetSkinItem) {
 }
 
 async function saveSkin() {
-  if (!skinForm.code.trim() || !skinForm.name.trim() || !skinForm.asset_path.trim()) {
-    message.warning('编码、名称、素材标识不能为空')
+  // 「原样」不佩戴配饰，asset_path 允许留空
+  if (!skinForm.code.trim() || !skinForm.name.trim()) {
+    message.warning('编码和名称不能为空')
     return
   }
   skinModal.loading = true
@@ -307,7 +355,7 @@ function conditionText(condition: BadgeItem['condition']): string {
 }
 
 onMounted(async () => {
-  await Promise.all([loadRules(), loadBadges(), loadSkins()])
+  await Promise.all([loadRules(), loadBadges(), loadSkins(), loadStageAssets()])
 })
 </script>
 
@@ -316,7 +364,7 @@ onMounted(async () => {
     <div class="page-head">
       <div>
         <h2 class="page-title">规则配置</h2>
-        <div class="page-desc">积分、上限、成长阈值、徽章与宠物外观；修改只影响未来数据。</div>
+        <div class="page-desc">积分、上限、成长阈值、徽章、宠物阶段形象与配饰外观；修改只影响未来数据。</div>
       </div>
     </div>
 
@@ -373,6 +421,33 @@ onMounted(async () => {
       </a-tab-pane>
 
       <a-tab-pane key="skins" tab="宠物外观">
+        <a-card size="small" class="stage-card" title="阶段形象">
+          <div class="stage-hint muted">
+            三个成长阶段各一张位图，路径相对素材根目录，例如 pets/dragon/s1.png；保存后立即生效。
+          </div>
+          <a-spin :spinning="stageLoading">
+            <div v-for="row in stageRows" :key="row.stage" class="stage-row">
+              <span class="stage-label">{{ row.label }}</span>
+              <a-input
+                v-model:value="row.asset_path"
+                class="stage-input"
+                :maxlength="512"
+                placeholder="例如 pets/dragon/s1.png"
+              />
+              <a-button type="primary" :loading="row.saving" @click="saveStageAsset(row)">
+                保存
+              </a-button>
+            </div>
+          </a-spin>
+        </a-card>
+
+        <a-alert
+          class="skin-tip"
+          type="info"
+          show-icon
+          message="素材路径现在是「配饰」路径（如 pets/accessories/halo.png）；「原样」表示不佩戴配饰，留空即可。"
+        />
+
         <div class="filter-row">
           <a-button type="primary" @click="openSkinCreate">新增外观</a-button>
         </div>
@@ -385,7 +460,11 @@ onMounted(async () => {
           :pagination="false"
         >
           <template #bodyCell="{ column, record }">
-            <template v-if="column.dataIndex === 'status'">
+            <template v-if="column.dataIndex === 'asset_path'">
+              <span v-if="record.asset_path">{{ record.asset_path }}</span>
+              <span v-else class="muted">原样（留空）</span>
+            </template>
+            <template v-else-if="column.dataIndex === 'status'">
               <a-tag :color="record.status === 'active' ? 'green' : 'default'">
                 {{ record.status === 'active' ? '启用' : '停用' }}
               </a-tag>
@@ -496,8 +575,8 @@ onMounted(async () => {
             </a-form-item>
           </a-col>
         </a-row>
-        <a-form-item label="素材标识" required>
-          <a-input v-model:value="skinForm.asset_path" placeholder="例如 skin-blue" />
+        <a-form-item label="配饰路径（「原样」留空）">
+          <a-input v-model:value="skinForm.asset_path" placeholder="例如 pets/accessories/halo.png" />
         </a-form-item>
         <a-row :gutter="16">
           <a-col :span="12">
@@ -515,3 +594,35 @@ onMounted(async () => {
     </a-modal>
   </div>
 </template>
+
+<style scoped>
+.stage-card {
+  margin-bottom: 14px;
+}
+
+.stage-hint {
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+.stage-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.stage-label {
+  flex: none;
+  width: 64px;
+  font-weight: 700;
+}
+
+.stage-input {
+  flex: 1;
+}
+
+.skin-tip {
+  margin-bottom: 14px;
+}
+</style>

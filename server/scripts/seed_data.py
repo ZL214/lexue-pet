@@ -76,16 +76,23 @@ RULE_CONFIGS = [
     ("tutoring", "tutoring.max_follow_up_rounds", 3, "单次辅导最多追问轮次"),
     ("tutoring", "tutoring.max_audio_seconds", 30, "单次录音上限（秒）"),
     ("pet", "pet.default_name", "团团", "宠物默认名字（家长未自定义时使用）"),
-    ("pet", "pet.growth_stage_1_threshold", 50, "进入成长期所需成长值"),
-    ("pet", "pet.growth_stage_2_threshold", 120, "进入成熟期所需成长值"),
+    ("pet", "pet.growth_stage_1_threshold", 50, "进入成年所需成长值"),
+    ("pet", "pet.growth_stage_2_threshold", 120, "进入完全体所需成长值"),
     ("pet", "pet.feed_points_cost", 10, "喂养消耗积分"),
     ("pet", "pet.feed_growth_value", 12, "喂养增加成长值"),
     ("pet", "pet.touch_growth_value", 2, "抚摸增加成长值"),
 ]
 
 PET_SKINS = [
-    ("plain", "原样", "pet/plain", 1),
-    ("scarf", "小围巾", "pet/scarf", 2),
+    ("none", "原样", "", 1),
+    ("halo", "光环", "pets/accessories/halo.png", 2),
+]
+
+# 宠物三阶段形象素材（相对小程序 static 目录的路径）
+PET_STAGE_ASSETS = [
+    (1, "pets/dragon/s1.png"),
+    (2, "pets/dragon/s2.png"),
+    (3, "pets/dragon/s3.png"),
 ]
 
 BADGES = [
@@ -108,7 +115,7 @@ BADGES = [
     (
         "growth_stage_2",
         "一起长大",
-        "宠物进入成长期",
+        "宠物进入成年",
         {"type": "pet_stage", "operator": ">=", "value": 2},
         20,
         3,
@@ -290,7 +297,20 @@ async def seed() -> None:
                 },
             )
 
-        # 5. 徽章
+        # 5. 宠物三阶段形象素材
+        for stage, asset_path in PET_STAGE_ASSETS:
+            await session.execute(
+                text(
+                    """
+                    INSERT INTO pet_stage_asset (stage, asset_path)
+                    VALUES (:stage, :asset_path)
+                    ON DUPLICATE KEY UPDATE asset_path = :asset_path
+                    """
+                ),
+                {"stage": stage, "asset_path": asset_path},
+            )
+
+        # 6. 徽章
         for code, name, description, condition, reward_points, sort_order in BADGES:
             await session.execute(
                 text(

@@ -91,6 +91,14 @@ export interface PetSkinItem {
   sort_order: number
 }
 
+/** 成长阶段：1 幼年 / 2 成年 / 3 完全体 */
+export type PetStage = 1 | 2 | 3
+
+export interface PetStageAsset {
+  stage: PetStage
+  asset_path: string
+}
+
 export interface FeedbackItem {
   id: string
   parent_id: string

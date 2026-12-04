@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common.deps import Principal, require_admin
@@ -12,6 +12,7 @@ from .admin_schemas import (
     BadgeUpdateRequest,
     PetSkinCreateRequest,
     PetSkinUpdateRequest,
+    PetStageAssetUpdateRequest,
 )
 from .admin_service import AdminPetService
 
@@ -19,6 +20,10 @@ router = APIRouter(prefix="/api/v1", tags=["管理后台-宠物规则"])
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 AdminDep = Annotated[Principal, Depends(require_admin)]
+# 成长阶段固定三档，越界交给统一的 422 VALIDATION_ERROR 处理，避免服务里再散落一套校验
+StagePath = Annotated[
+    int, Path(ge=1, le=3, description="成长阶段：1 幼年 / 2 成年 / 3 完全体")
+]
 
 
 def get_service(session: SessionDep) -> AdminPetService:
@@ -95,4 +100,21 @@ async def update_skin(
 ):
     return success(
         await service.update_skin(principal.account_id, skin_id, payload)
+    )
+
+
+@router.get("/admin/pet-stage-assets", summary="管理端阶段形象素材列表")
+async def list_stage_assets(principal: AdminDep, service: ServiceDep):
+    return success(await service.list_stage_assets())
+
+
+@router.put("/admin/pet-stage-assets/{stage}", summary="管理端修改阶段形象素材")
+async def update_stage_asset(
+    stage: StagePath,
+    payload: PetStageAssetUpdateRequest,
+    principal: AdminDep,
+    service: ServiceDep,
+):
+    return success(
+        await service.update_stage_asset(principal.account_id, stage, payload)
     )
