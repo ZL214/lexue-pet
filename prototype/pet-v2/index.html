@@ -217,18 +217,16 @@
 </div>
 
 <script>
-/* 单宠物：一条龙 + 三套外观（原样 / 光环 / 王冠），配饰离体贴着放，不改宠物模型
-   素材：assets/pets/dragon/s1..s3.png + assets/accessories/{halo,crown}.png */
+/* 单宠物：一条龙 + 两套外观（原样 / 光环），光环离体贴着头顶放，不改宠物模型
+   素材：assets/pets/dragon/s1..s3.png + assets/accessories/halo.png */
 const PET = { name:'小绿' };
 const SKINS = [
-  { code:'none',  name:'原样', desc:'不戴装饰' },
-  { code:'halo',  name:'光环', desc:'头顶光圈' },
-  { code:'crown', name:'王冠', desc:'顶在头上' }
+  { code:'none', name:'原样', desc:'不戴装饰' },
+  { code:'halo', name:'光环', desc:'头顶光圈' }
 ];
 /* 各阶段配饰锚点：[中心x, 顶部y, 宽度]，相对宠物图 512 画布 */
 const ACC_POS = {
-  halo:  { 1:[0.50, 0.100, 0.30], 2:[0.50, 0.055, 0.25], 3:[0.43, 0.055, 0.21] },
-  crown: { 1:[0.50, 0.185, 0.32], 2:[0.50, 0.135, 0.28], 3:[0.43, 0.130, 0.26] }
+  halo: { 1:[0.50, 0.100, 0.30], 2:[0.50, 0.055, 0.25], 3:[0.43, 0.055, 0.21] }
 };
 const STAGE = { 1:'幼年', 2:'成年', 3:'完全体' };
 const THRESHOLD = { 1:50, 2:120, 3:null };   // 与 rule_config 演示值一致
@@ -413,6 +411,8 @@ function thumbFor(skinCode){
 function renderSkins(){
   const wrap = $('skins');
   wrap.innerHTML = '';
+  const cnt = $('skinCount');
+  if (cnt) cnt.textContent = SKINS.length + ' 套';
   SKINS.forEach(function(it){
     const el = document.createElement('div');
     el.className = 'skin' + (state.skin === it.code ? ' sel' : '');
