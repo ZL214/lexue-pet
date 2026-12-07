@@ -8,9 +8,6 @@ __pycache__/
 # 开发日志
 *.log
 
-# 课程参考项目（不随仓库分发）
-hm-insurance/
-
 # 本地保留、不入库的资料
 docs/
 prototype/*
@@ -23,7 +20,6 @@ CLAUDE.md
 
 # 本机 agent 配置与个人资料
 .dsh/
-interview-prep/
 
 # 论文/答辩交付物（大二进制，不进代码仓库）
 论文初稿-*

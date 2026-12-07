@@ -14,7 +14,7 @@
 | 层 | 技术 |
 |---|---|
 | 后端 | Python 3.12 · FastAPI · SQLAlchemy(async) · uv |
-| 存储 | MySQL 8（25 张表）· Milvus（混合检索） |
+| 存储 | MySQL 8（26 张表）· Milvus（混合检索） |
 | AI | LangChain · Ollama（qwen3 / Qwen3-VL / qwen3-embedding）· DashScope（ASR）· Edge TTS |
 | 前端 | uni-app + Vue 3（小程序 / H5）· Vue 3 + Vite + Ant Design Vue（管理后台） |
 | 测试 | pytest · 接口只读/越权/一致性/本地多模态验收脚本 |
